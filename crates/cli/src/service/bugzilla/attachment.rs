@@ -27,19 +27,19 @@ impl Command {
 enum Subcommand {
     /// Create attachments
     #[command(visible_alias = "c")]
-    Create(create::Command),
+    Create(Box<create::Command>),
 
     /// Get attachments
     #[command(visible_alias = "g")]
-    Get(get::Command),
+    Get(Box<get::Command>),
 
     /// Search attachments
     #[command(visible_alias = "s")]
-    Search(search::Command),
+    Search(Box<search::Command>),
 
     /// Update attachments
     #[command(visible_alias = "u")]
-    Update(update::Command),
+    Update(Box<update::Command>),
 }
 
 impl Subcommand {
