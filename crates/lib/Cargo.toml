@@ -36,8 +36,6 @@ base64 = "0.23.1"
 byte-unit = { version = "5.2.6", features = ["serde"] }
 camino = { version = "1.2.6", features = ["serde1"] }
 camino-tempfile = "1.4.1"
-chrono = { version = "0.4.45", features = ["serde"] }
-chronoutil = "0.2.7"
 config = { version = "0.15.27", default-features = false, features = ["toml", "convert-case", "async"] }
 dirs = "7.0.0"
 enum-as-inner = "0.7.0"
@@ -45,6 +43,7 @@ futures-util = "0.3.34"
 infer = "0.22.0"
 indexmap = { version = "2.14.2", features = ["serde"] }
 itertools = "0.15.0"
+jiff = { version = "1.0.3", features = ["serde"] }
 ordered-multimap = "0.7.3"
 regex = "1.13.1"
 serde = { version = "1.0.229", features = ["derive"] }

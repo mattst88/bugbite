@@ -2,8 +2,8 @@
 Summary      : summary
 Assignee     : assignee
 Creator      : person
-Created      : 2010-04-21 21:28:20 UTC
-Updated      : 2024-01-18 18:37:44 UTC
+Created      : 2010-04-21T21:28:20Z
+Updated      : 2024-01-18T18:37:44Z
 Status       : CONFIRMED
 Whiteboard   : whiteboard
 Component    : component
@@ -19,8 +19,8 @@ CC           : person1, person2
 Summary      : summary1
 Assignee     : person2
 Creator      : person
-Created      : 2010-04-21 21:28:20 UTC
-Updated      : 2024-01-18 18:37:44 UTC
+Created      : 2010-04-21T21:28:20Z
+Updated      : 2024-01-18T18:37:44Z
 Status       : RESOLVED
 Resolution   : FIXED
 Component    : component1
@@ -34,8 +34,8 @@ ID           : 23456
 Summary      : summary1
 Assignee     : person3
 Creator      : person
-Created      : 2015-03-19 21:28:20 UTC
-Updated      : 2020-01-18 18:37:44 UTC
+Created      : 2015-03-19T21:28:20Z
+Updated      : 2020-01-18T18:37:44Z
 Status       : RESOLVED
 Component    : component2
 Product      : product1

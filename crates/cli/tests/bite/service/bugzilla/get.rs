@@ -82,8 +82,8 @@ async fn single_bug() {
         Summary      : new summary
         Assignee     : assignee
         Creator      : person
-        Created      : 2024-03-13 14:02:53 UTC
-        Updated      : 2024-03-15 22:31:48 UTC
+        Created      : 2024-03-13T14:02:53Z
+        Updated      : 2024-03-15T22:31:48Z
         Status       : CONFIRMED
         Whiteboard   : whiteboard
         Component    : component

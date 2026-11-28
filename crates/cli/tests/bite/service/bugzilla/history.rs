@@ -53,15 +53,15 @@ async fn single_bug() {
 
     let expected = indoc::indoc! {"
         Bug: 1 ===================================================================================
-        Changes made by user1@bugbite.test, 2024-03-13 14:22:39 UTC
+        Changes made by user1@bugbite.test, 2024-03-13T14:22:39Z
         ------------------------------------------------------------------------------------------
         summary: old summary -> new summary
 
-        Changes made by user2@bugbite.test, 2024-03-13 14:45:08 UTC
+        Changes made by user2@bugbite.test, 2024-03-13T14:45:08Z
         ------------------------------------------------------------------------------------------
         blocks: +100
 
-        Changes made by user1@bugbite.test, 2024-03-15 03:11:09 UTC
+        Changes made by user1@bugbite.test, 2024-03-15T03:11:09Z
         ------------------------------------------------------------------------------------------
         blocks: -100
     "};
@@ -91,20 +91,20 @@ async fn multiple_bugs() {
 
     let expected = indoc::indoc! {"
         Bug: 1 ===================================================================================
-        Changes made by bugbite@bugbite.test, 2024-08-20 03:08:52 UTC
+        Changes made by bugbite@bugbite.test, 2024-08-20T03:08:52Z
         ------------------------------------------------------------------------------------------
         summary: old summary -> new summary
 
-        Changes made by bugbite@bugbite.test, 2024-08-20 03:09:30 UTC
+        Changes made by bugbite@bugbite.test, 2024-08-20T03:09:30Z
         ------------------------------------------------------------------------------------------
         blocks: +100
 
-        Changes made by bugbite@bugbite.test, 2024-08-20 03:11:09 UTC
+        Changes made by bugbite@bugbite.test, 2024-08-20T03:11:09Z
         ------------------------------------------------------------------------------------------
         blocks: -100
 
         Bug: 2 ===================================================================================
-        Changes made by bugbite@bugbite.test, 2024-09-22 05:12:33 UTC
+        Changes made by bugbite@bugbite.test, 2024-09-22T05:12:33Z
         ------------------------------------------------------------------------------------------
         depends_on: +1
     "};
@@ -138,11 +138,11 @@ async fn creator() {
             .assert()
             .stdout(predicate::str::diff(indoc::indoc! {"
                 Bug: 1 ===================================================================================
-                Changes made by user1@bugbite.test, 2024-03-13 14:22:39 UTC
+                Changes made by user1@bugbite.test, 2024-03-13T14:22:39Z
                 ------------------------------------------------------------------------------------------
                 summary: old summary -> new summary
 
-                Changes made by user1@bugbite.test, 2024-03-15 03:11:09 UTC
+                Changes made by user1@bugbite.test, 2024-03-15T03:11:09Z
                 ------------------------------------------------------------------------------------------
                 blocks: -100
             "}))

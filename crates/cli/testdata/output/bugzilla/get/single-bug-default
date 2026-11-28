@@ -2,8 +2,8 @@
 Summary      : new summary
 Assignee     : assignee
 Creator      : person
-Created      : 2024-03-13 14:02:53 UTC
-Updated      : 2024-03-15 22:31:48 UTC
+Created      : 2024-03-13T14:02:53Z
+Updated      : 2024-03-15T22:31:48Z
 Status       : CONFIRMED
 Whiteboard   : whiteboard
 Component    : component
@@ -26,45 +26,45 @@ Attachments  : 2
 123: test.patch
 345: build log (build.log)
 
-Description by user1@bugbite.test, 2024-03-13 14:02:53 UTC
+Description by user1@bugbite.test, 2024-03-13T14:02:53Z
 ------------------------------------------------------------------------------------------
 test
 
-Comment #1 by user1@bugbite.test, 2024-03-13 14:04:31 UTC
+Comment #1 by user1@bugbite.test, 2024-03-13T14:04:31Z
 ------------------------------------------------------------------------------------------
 Created attachment 123
 test.patch
 
-Comment #2 (private) by user1@bugbite.test, 2024-03-13 14:05:02 UTC
+Comment #2 (private) by user1@bugbite.test, 2024-03-13T14:05:02Z
 ------------------------------------------------------------------------------------------
 Created attachment 234
 test data
 
-Comment #3 by user2@bugbite.test, 2024-03-13 14:11:47 UTC
+Comment #3 by user2@bugbite.test, 2024-03-13T14:11:47Z
 ------------------------------------------------------------------------------------------
 Created attachment 345
 build log
 
-Changes made by user1@bugbite.test, 2024-03-13 14:22:39 UTC
+Changes made by user1@bugbite.test, 2024-03-13T14:22:39Z
 ------------------------------------------------------------------------------------------
 summary: old summary -> new summary
 
-Comment #4 by user2@bugbite.test, 2024-03-13 14:45:00 UTC
+Comment #4 by user2@bugbite.test, 2024-03-13T14:45:00Z
 ------------------------------------------------------------------------------------------
 comment
 
-Changes made by user2@bugbite.test, 2024-03-13 14:45:08 UTC
+Changes made by user2@bugbite.test, 2024-03-13T14:45:08Z
 ------------------------------------------------------------------------------------------
 blocks: +100
 
-Comment #5 (private) by user2@bugbite.test, 2024-03-13 14:46:29 UTC
+Comment #5 (private) by user2@bugbite.test, 2024-03-13T14:46:29Z
 ------------------------------------------------------------------------------------------
 private
 
-Comment #6 (spam, test) by user1@bugbite.test, 2024-03-13 14:46:57 UTC
+Comment #6 (spam, test) by user1@bugbite.test, 2024-03-13T14:46:57Z
 ------------------------------------------------------------------------------------------
 tags
 
-Changes made by user1@bugbite.test, 2024-03-15 03:11:09 UTC
+Changes made by user1@bugbite.test, 2024-03-15T03:11:09Z
 ------------------------------------------------------------------------------------------
 blocks: -100

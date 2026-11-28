@@ -4,8 +4,8 @@ use std::{fs, thread};
 use bugbite::service::bugzilla::attachment::create::Attachment;
 use bugbite::traits::RequestSend;
 use camino_tempfile::NamedUtf8TempFile;
-use chrono::{SecondsFormat, prelude::*};
 use itertools::Itertools;
+use jiff::{Timestamp, Unit};
 use predicates::prelude::*;
 use uuid::Uuid;
 
@@ -59,7 +59,7 @@ async fn filters() -> anyhow::Result<()> {
     // delay at least a second so updated attachment uses a different timestamp
     thread::sleep(Duration::from_secs(1));
     // get current time rounded to seconds
-    let updated = Utc::now().to_rfc3339_opts(SecondsFormat::Secs, true);
+    let updated = Timestamp::now().round(Unit::Second)?.to_string();
 
     // update attachment
     let uuid = Uuid::new_v4();

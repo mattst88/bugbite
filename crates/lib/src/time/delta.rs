@@ -3,8 +3,7 @@ use std::fmt;
 use std::str::FromStr;
 use std::sync::LazyLock;
 
-use chrono::{DateTime, offset::Utc};
-use chronoutil::RelativeDuration;
+use jiff::{Span, Timestamp, tz::TimeZone};
 use regex::Regex;
 use serde_with::{DeserializeFromStr, SerializeDisplay};
 
@@ -14,27 +13,40 @@ use crate::traits::Api;
 static RELATIVE_TIME_RE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^(?<value>\d+)(?<unit>[[:alpha:]]+)$").unwrap());
 
-#[derive(DeserializeFromStr, SerializeDisplay, Debug, Clone, PartialEq, Eq)]
+#[derive(DeserializeFromStr, SerializeDisplay, Debug, Clone)]
 pub struct TimeDelta {
     raw: String,
-    delta: RelativeDuration,
+    delta: Span,
 }
 
-impl PartialOrd<DateTime<Utc>> for TimeDelta {
-    fn partial_cmp(&self, other: &DateTime<Utc>) -> Option<Ordering> {
-        let datetime = Utc::now() - self.delta();
-        datetime.partial_cmp(other)
+impl PartialEq for TimeDelta {
+    fn eq(&self, other: &Self) -> bool {
+        self.raw == other.raw && self.delta.fieldwise() == other.delta.fieldwise()
     }
 }
 
-impl PartialEq<DateTime<Utc>> for TimeDelta {
-    fn eq(&self, _other: &DateTime<Utc>) -> bool {
+impl Eq for TimeDelta {}
+
+impl PartialOrd<Timestamp> for TimeDelta {
+    fn partial_cmp(&self, other: &Timestamp) -> Option<Ordering> {
+        let ts = Timestamp::now()
+            .to_zoned_datetime(TimeZone::UTC)
+            .checked_sub(self.delta())
+            .ok()?
+            .timestamp();
+
+        ts.partial_cmp(other)
+    }
+}
+
+impl PartialEq<Timestamp> for TimeDelta {
+    fn eq(&self, _other: &Timestamp) -> bool {
         false
     }
 }
 
 impl TimeDelta {
-    fn delta(&self) -> RelativeDuration {
+    fn delta(&self) -> Span {
         self.delta
     }
 }
@@ -42,7 +54,7 @@ impl TimeDelta {
 /// Convert a raw, relative time interval to its numeric equivalent.
 macro_rules! convert {
     ($s:expr) => {
-        $s.parse()
+        $s.parse::<i64>()
             .map_err(|_| Error::InvalidValue(format!("invalid time interval value: {}", $s)))
     };
 }
@@ -51,21 +63,23 @@ impl FromStr for TimeDelta {
     type Err = Error;
 
     fn from_str(s: &str) -> crate::Result<Self> {
-        let mut delta = RelativeDuration::zero();
+        let mut delta = Span::new();
         for (_, [value, unit]) in RELATIVE_TIME_RE.captures_iter(s).map(|c| c.extract()) {
-            match unit {
-                "y" => delta = delta + RelativeDuration::years(convert!(value)?),
-                "m" => delta = delta + RelativeDuration::months(convert!(value)?),
-                "w" => delta = delta + RelativeDuration::weeks(convert!(value)?),
-                "d" => delta = delta + RelativeDuration::days(convert!(value)?),
-                "h" => delta = delta + RelativeDuration::hours(convert!(value)?),
-                "min" => delta = delta + RelativeDuration::minutes(convert!(value)?),
-                "s" => delta = delta + RelativeDuration::seconds(convert!(value)?),
+            let val = convert!(value)?;
+            let res = match unit {
+                "y" => delta.try_years(val),
+                "m" => delta.try_months(val),
+                "w" => delta.try_weeks(val),
+                "d" => delta.try_days(val),
+                "h" => delta.try_hours(val),
+                "min" => delta.try_minutes(val),
+                "s" => delta.try_seconds(val),
                 _ => return Err(Error::InvalidValue(format!("invalid time unit: {unit}"))),
-            }
+            };
+            delta = res.map_err(|_| Error::InvalidValue(format!("invalid time interval: {s}")))?;
         }
 
-        if delta == RelativeDuration::zero() {
+        if delta.is_zero() {
             Err(Error::InvalidValue(format!("invalid time interval: {s}")))
         } else {
             Ok(Self {
@@ -98,8 +112,8 @@ impl AsRef<str> for TimeDelta {
 
 impl Api for TimeDelta {
     fn api(&self) -> String {
-        let datetime = Utc::now() - self.delta();
-        datetime.format("%Y-%m-%dT%H:%M:%SZ").to_string()
+        let dt = Timestamp::now().to_zoned_datetime(TimeZone::UTC) - self.delta();
+        dt.strftime("%Y-%m-%dT%H:%M:%SZ").to_string()
     }
 }
 
@@ -129,7 +143,7 @@ mod tests {
             let value = "2147483648";
             let s = format!("{value}{unit}");
             let err = TimeDelta::from_str(&s).unwrap_err();
-            assert_err_re!(err, format!("invalid time interval value: {value}"));
+            assert_err_re!(err, format!("invalid time interval: {s}"));
         }
 
         // i64 overflow
@@ -148,7 +162,7 @@ mod tests {
 
             // verify Api trait produces valid RFC3339 values
             let api = delta.api();
-            assert!(DateTime::parse_from_rfc3339(&api).is_ok());
+            assert!(api.parse::<Timestamp>().is_ok());
         }
     }
 }

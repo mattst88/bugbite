@@ -5,9 +5,9 @@ use std::str::FromStr;
 use std::{fmt, fs};
 
 use camino::Utf8PathBuf;
-use chrono::prelude::*;
 use indexmap::{IndexMap, IndexSet};
 use itertools::Itertools;
+use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 use serde_with::{DeserializeFromStr, SerializeDisplay, skip_serializing_none};
 use strum::Display;
@@ -104,7 +104,7 @@ pub struct BugChange {
     #[serde(rename = "alias")]
     _alias: Vec<String>,
     #[serde(rename = "last_change_time")]
-    _updated: DateTime<Utc>,
+    _updated: Timestamp,
     #[serde(skip)]
     comment: Option<String>,
     changes: IndexMap<String, FieldChange>,

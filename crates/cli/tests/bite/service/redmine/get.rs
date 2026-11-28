@@ -58,18 +58,18 @@ async fn single() {
         Status       : Open
         Tracker      : Bug
         Priority     : Normal
-        Created      : 2024-02-15 15:56:49 UTC
-        Updated      : 2024-02-15 16:00:26 UTC
+        Created      : 2024-02-15T15:56:49Z
+        Updated      : 2024-02-15T16:00:26Z
         ID           : 1
         Custom field 4 : value
         Custom field 5 : value
         Comments     : 2
 
-        Description by john (John Smith), 2024-02-15 15:56:49 UTC
+        Description by john (John Smith), 2024-02-15T15:56:49Z
         ------------------------------------------------------------------------------------------
         description
 
-        Comment #1 by susan (Susan Miller), 2024-02-15 16:00:26 UTC
+        Comment #1 by susan (Susan Miller), 2024-02-15T16:00:26Z
         ------------------------------------------------------------------------------------------
         comment
     "};
@@ -106,8 +106,8 @@ async fn single() {
                 Status       : Open
                 Tracker      : Bug
                 Priority     : Normal
-                Created      : 2024-02-15 15:56:49 UTC
-                Updated      : 2024-02-15 16:00:26 UTC
+                Created      : 2024-02-15T15:56:49Z
+                Updated      : 2024-02-15T16:00:26Z
                 ID           : 1
                 Custom field 4 : value
                 Custom field 5 : value

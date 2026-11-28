@@ -1,14 +1,14 @@
 use std::sync::OnceLock;
 
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 use pyo3::prelude::*;
 use pyo3::types::{PyDateTime, PyTzInfo};
 
-/// Convert rust-based DateTime into PyDateTime.
-pub(crate) fn datetime(value: DateTime<Utc>, py: Python<'_>) -> PyResult<Bound<'_, PyDateTime>> {
-    let value = value.timestamp() as f64;
+/// Convert rust-based Timestamp into PyDateTime.
+pub(crate) fn datetime(value: Timestamp, py: Python<'_>) -> PyResult<Bound<'_, PyDateTime>> {
+    let timestamp = value.as_second() as f64;
     let tz = PyTzInfo::utc(py)?;
-    PyDateTime::from_timestamp(py, value, Some(&tz))
+    PyDateTime::from_timestamp(py, timestamp, Some(&tz))
 }
 
 /// Return a static tokio runtime.

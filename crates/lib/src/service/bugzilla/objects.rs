@@ -4,9 +4,9 @@ use std::hash::{Hash, Hasher};
 use std::str::FromStr;
 
 use byte_unit::Byte;
-use chrono::prelude::*;
 use indexmap::{IndexMap, IndexSet};
 use itertools::{Either, Itertools};
+use jiff::{Timestamp, civil::Date};
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_repr::{Deserialize_repr, Serialize_repr};
 use serde_with::{
@@ -61,11 +61,11 @@ pub struct Attachment {
 
     /// Creation time of the attachment.
     #[serde(rename = "creation_time")]
-    pub created: DateTime<Utc>,
+    pub created: Timestamp,
 
     /// Last update time of the attachment.
     #[serde(rename = "last_change_time")]
-    pub updated: DateTime<Utc>,
+    pub updated: Timestamp,
 
     /// Flags of the attachment.
     #[serde_as(deserialize_as = "DefaultOnNull")]
@@ -103,7 +103,7 @@ pub enum BugUpdate<'a> {
 }
 
 impl BugUpdate<'_> {
-    fn date(&self) -> &DateTime<Utc> {
+    fn date(&self) -> &Timestamp {
         match self {
             Self::Comment(comment) => &comment.created,
             Self::Event(event) => &event.when,
@@ -142,7 +142,7 @@ pub struct Comment {
     pub text: String,
     pub creator: String,
     #[serde(rename = "creation_time")]
-    pub created: DateTime<Utc>,
+    pub created: Timestamp,
     pub is_private: bool,
     #[serde(default)]
     pub tags: IndexSet<String>,
@@ -171,7 +171,7 @@ impl Comment {
 #[derive(Deserialize, Serialize, Debug, PartialEq, Eq, Hash, Clone)]
 pub struct Event {
     pub who: String,
-    pub when: DateTime<Utc>,
+    pub when: Timestamp,
     pub changes: Vec<Change>,
 }
 
@@ -247,9 +247,9 @@ pub struct BugFlag {
     pub flag: Flag,
     pub setter: String,
     #[serde(rename = "creation_date")]
-    pub created: DateTime<Utc>,
+    pub created: Timestamp,
     #[serde(rename = "modification_date")]
-    pub updated: DateTime<Utc>,
+    pub updated: Timestamp,
 }
 
 impl fmt::Display for BugFlag {
@@ -299,10 +299,10 @@ pub struct Bug {
     #[serde(deserialize_with = "non_empty_str")]
     pub creator: Option<String>,
     #[serde(rename = "creation_time")]
-    pub created: Option<DateTime<Utc>>,
+    pub created: Option<Timestamp>,
     #[serde(rename = "last_change_time")]
-    pub updated: Option<DateTime<Utc>>,
-    pub deadline: Option<NaiveDate>,
+    pub updated: Option<Timestamp>,
+    pub deadline: Option<Date>,
     #[serde(deserialize_with = "non_empty_str")]
     pub summary: Option<String>,
     #[serde(deserialize_with = "non_empty_str")]

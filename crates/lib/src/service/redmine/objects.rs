@@ -3,9 +3,9 @@ use std::fmt;
 use std::hash::{Hash, Hasher};
 use std::ops::Deref;
 
-use chrono::prelude::*;
 use indexmap::IndexSet;
 use itertools::Itertools;
+use jiff::Timestamp;
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_with::{DefaultOnNull, serde_as, skip_serializing_none};
 use strum::Display;
@@ -26,9 +26,9 @@ pub struct Issue {
     pub priority: Option<Field>,
     pub author: Option<Person>,
     pub custom_fields: Option<IndexSet<CustomField>>,
-    pub closed: Option<DateTime<Utc>>,
-    pub created: Option<DateTime<Utc>>,
-    pub updated: Option<DateTime<Utc>>,
+    pub closed: Option<Timestamp>,
+    pub created: Option<Timestamp>,
+    pub updated: Option<Timestamp>,
     pub comments: Vec<Comment>,
 }
 
@@ -44,9 +44,9 @@ pub(crate) struct IssueRaw {
     author: Option<Person>,
     #[serde(default, deserialize_with = "skip_null_fields")]
     custom_fields: Option<IndexSet<CustomField>>,
-    closed_on: Option<DateTime<Utc>>,
-    created_on: Option<DateTime<Utc>>,
-    updated_on: Option<DateTime<Utc>>,
+    closed_on: Option<Timestamp>,
+    created_on: Option<Timestamp>,
+    updated_on: Option<Timestamp>,
 
     description: Option<String>,
     journals: Vec<Comment>,
@@ -206,7 +206,7 @@ pub struct Comment {
     pub text: String,
     pub user: Person,
     #[serde(rename = "created_on")]
-    pub created: DateTime<Utc>,
+    pub created: Timestamp,
 }
 
 impl RenderSearch<IssueField> for Issue {

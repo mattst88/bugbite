@@ -1,7 +1,7 @@
 use std::fmt;
 
-use chrono::prelude::*;
 use indexmap::IndexMap;
+use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 use serde_with::{serde_as, skip_serializing_none};
 use url::Url;
@@ -147,7 +147,7 @@ struct AttachmentChanges {
 
     /// Attachment update time
     #[serde(rename = "last_change_time")]
-    _updated: DateTime<Utc>,
+    _updated: Timestamp,
 
     /// Attachment changes made
     #[serde(rename = "changes")]

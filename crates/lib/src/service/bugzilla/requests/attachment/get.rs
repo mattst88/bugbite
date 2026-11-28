@@ -187,8 +187,8 @@ mod tests {
         assert!(!attachment.is_private);
         assert!(!attachment.is_obsolete);
         assert!(!attachment.is_patch);
-        assert_eq!(attachment.created.to_string(), "2024-02-19 08:35:02 UTC");
-        assert_eq!(attachment.updated.to_string(), "2024-02-19 08:35:02 UTC");
+        assert_eq!(attachment.created.to_string(), "2024-02-19T08:35:02Z");
+        assert_eq!(attachment.updated.to_string(), "2024-02-19T08:35:02Z");
         assert!(attachment.flags.is_empty());
         assert_eq!(String::from_utf8_lossy(attachment.as_ref()), "bugbite\n");
 

@@ -2,7 +2,7 @@ use std::cmp::Ordering;
 use std::fmt;
 use std::str::FromStr;
 
-use chrono::{DateTime, offset::Utc};
+use jiff::Timestamp;
 use serde_with::{DeserializeFromStr, SerializeDisplay};
 
 use crate::Error;
@@ -19,8 +19,8 @@ pub enum TimeDeltaOrStatic {
     Static(TimeStatic),
 }
 
-impl PartialOrd<DateTime<Utc>> for TimeDeltaOrStatic {
-    fn partial_cmp(&self, other: &DateTime<Utc>) -> Option<Ordering> {
+impl PartialOrd<Timestamp> for TimeDeltaOrStatic {
+    fn partial_cmp(&self, other: &Timestamp) -> Option<Ordering> {
         match self {
             Self::Delta(value) => value.partial_cmp(other),
             Self::Static(value) => value.partial_cmp(other),
@@ -28,14 +28,14 @@ impl PartialOrd<DateTime<Utc>> for TimeDeltaOrStatic {
     }
 }
 
-impl PartialOrd<TimeDeltaOrStatic> for DateTime<Utc> {
+impl PartialOrd<TimeDeltaOrStatic> for Timestamp {
     fn partial_cmp(&self, other: &TimeDeltaOrStatic) -> Option<Ordering> {
         other.partial_cmp(self)
     }
 }
 
-impl PartialEq<DateTime<Utc>> for TimeDeltaOrStatic {
-    fn eq(&self, other: &DateTime<Utc>) -> bool {
+impl PartialEq<Timestamp> for TimeDeltaOrStatic {
+    fn eq(&self, other: &Timestamp) -> bool {
         match self {
             Self::Delta(value) => value < other,
             Self::Static(value) => value.eq(other),
@@ -43,7 +43,7 @@ impl PartialEq<DateTime<Utc>> for TimeDeltaOrStatic {
     }
 }
 
-impl PartialEq<TimeDeltaOrStatic> for DateTime<Utc> {
+impl PartialEq<TimeDeltaOrStatic> for Timestamp {
     fn eq(&self, other: &TimeDeltaOrStatic) -> bool {
         other.eq(self)
     }
@@ -110,7 +110,7 @@ mod tests {
             assert_eq!(time.to_string(), s);
             assert_eq!(time.as_ref(), s);
             let api = time.api();
-            assert!(DateTime::parse_from_rfc3339(&api).is_ok());
+            assert!(api.parse::<Timestamp>().is_ok());
         }
     }
 }

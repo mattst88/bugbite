@@ -119,7 +119,7 @@ async fn list() {
             .assert()
             .stdout(predicate::str::diff(indoc::indoc! {"
                 123: test.txt
-                  (text/plain) 8 B, created by person, 2024-02-19 08:35:02 UTC
+                  (text/plain) 8 B, created by person, 2024-02-19T08:35:02Z
             "}))
             .stderr("")
             .success();
@@ -163,9 +163,9 @@ async fn list() {
             .assert()
             .stdout(predicate::str::diff(indoc::indoc! {"
                 123: test file 1 (test1)
-                  (text/plain) 8 B, created by person, 2024-02-19 08:35:02 UTC
+                  (text/plain) 8 B, created by person, 2024-02-19T08:35:02Z
                 124: test file 2 (test2.txt)
-                  (text/plain) 8 B, created by person, 2024-02-19 08:35:02 UTC
+                  (text/plain) 8 B, created by person, 2024-02-19T08:35:02Z
             "}))
             .stderr("")
             .success();

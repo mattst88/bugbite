@@ -3,7 +3,7 @@ use std::fmt;
 use std::str::FromStr;
 use std::sync::LazyLock;
 
-use chrono::{DateTime, NaiveDate, NaiveTime, offset::Utc};
+use jiff::{Timestamp, civil::Date, tz::Offset};
 use regex::Regex;
 use serde_with::{DeserializeFromStr, SerializeDisplay};
 
@@ -16,17 +16,17 @@ static STATIC_DATE_RE: LazyLock<Regex> =
 #[derive(DeserializeFromStr, SerializeDisplay, Debug, Clone, PartialEq, Eq)]
 pub struct TimeStatic {
     raw: String,
-    value: DateTime<Utc>,
+    value: Timestamp,
 }
 
-impl PartialOrd<DateTime<Utc>> for TimeStatic {
-    fn partial_cmp(&self, other: &DateTime<Utc>) -> Option<Ordering> {
+impl PartialOrd<Timestamp> for TimeStatic {
+    fn partial_cmp(&self, other: &Timestamp) -> Option<Ordering> {
         self.value.partial_cmp(other)
     }
 }
 
-impl PartialEq<DateTime<Utc>> for TimeStatic {
-    fn eq(&self, other: &DateTime<Utc>) -> bool {
+impl PartialEq<Timestamp> for TimeStatic {
+    fn eq(&self, other: &Timestamp) -> bool {
         &self.value == other
     }
 }
@@ -36,7 +36,7 @@ impl FromStr for TimeStatic {
 
     fn from_str(s: &str) -> crate::Result<Self> {
         let value = if s == "now" {
-            Utc::now()
+            Timestamp::now()
         } else if let Some(captures) = STATIC_DATE_RE.captures(s) {
             let year = captures.name("year").map(|m| m.as_str()).unwrap();
             let year = year
@@ -50,12 +50,11 @@ impl FromStr for TimeStatic {
             let day = day
                 .parse()
                 .map_err(|e| Error::InvalidValue(format!("invalid day: {day}: {e}")))?;
-            NaiveDate::from_ymd_opt(year, month, day)
-                .ok_or_else(|| Error::InvalidValue(format!("invalid date: {s}")))?
-                .and_time(NaiveTime::from_hms_opt(0, 0, 0).unwrap())
-                .and_utc()
+            Date::new(year, month, day)
+                .and_then(|d| Offset::UTC.to_timestamp(d.at(0, 0, 0, 0)))
+                .map_err(|_| Error::InvalidValue(format!("invalid date: {s}")))?
         } else {
-            DateTime::from_str(s)
+            Timestamp::from_str(s)
                 .map_err(|e| Error::InvalidValue(format!("invalid datetime format: {s}: {e}")))?
         };
 
@@ -80,7 +79,7 @@ impl AsRef<str> for TimeStatic {
 
 impl Api for TimeStatic {
     fn api(&self) -> String {
-        self.value.format("%Y-%m-%dT%H:%M:%SZ").to_string()
+        self.value.strftime("%Y-%m-%dT%H:%M:%SZ").to_string()
     }
 }
 
