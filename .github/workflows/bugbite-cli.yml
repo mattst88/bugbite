@@ -17,13 +17,13 @@ jobs:
 
     steps:
     - name: Checkout code
-      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #v7.0.1
+      uses: actions/checkout@v7.0.1
 
     - name: Build docs
       run: make -C doc man
 
     - name: Upload artifact
-      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 #v7.0.2
+      uses: actions/upload-artifact@v7.0.2
       with:
         name: man
         path: target/doc/cli/man
@@ -34,7 +34,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - name: Checkout code
-      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #v7.0.1
+      uses: actions/checkout@v7.0.1
 
     - name: Set up rust toolchain
       uses: dtolnay/rust-toolchain@6c977a6ca4077a0ceb28ffbe03f59d46e9ac8772
@@ -45,7 +45,7 @@ jobs:
       run: cargo run --bin bite completion --dir shell
 
     - name: Upload artifact
-      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 #v7.0.2
+      uses: actions/upload-artifact@v7.0.2
       with:
         name: shell
         path: shell
@@ -58,7 +58,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - name: Checkout code
-      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #v7.0.1
+      uses: actions/checkout@v7.0.1
 
     - name: Set up rust toolchain
       uses: dtolnay/rust-toolchain@6c977a6ca4077a0ceb28ffbe03f59d46e9ac8772
@@ -69,7 +69,7 @@ jobs:
       run: .ci/vendor-release bugbite-cli
 
     - name: Install cargo-nextest
-      uses: taiki-e/install-action@1e29709c0ec63babbe8f266397a465f29a825f91 #v2.87.31
+      uses: taiki-e/install-action@v2.87.31
       with:
         tool: nextest
 
@@ -83,13 +83,13 @@ jobs:
         rm -rf ${HOME}/${{ github.ref_name }}
 
     - name: Download generated man pages
-      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 #v8.0.2
+      uses: actions/download-artifact@v8.0.2
       with:
         name: man
         path: man
 
     - name: Download generated shell completion
-      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 #v8.0.2
+      uses: actions/download-artifact@v8.0.2
       with:
         name: shell
         path: shell
@@ -102,7 +102,7 @@ jobs:
         tar -cv -I "xz -9 -T0" -f ${{ github.ref_name }}.tar.xz ${{ github.ref_name }}
 
     - name: Upload artifact
-      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 #v7.0.2
+      uses: actions/upload-artifact@v7.0.2
       with:
         name: source
         path: ${{ github.ref_name }}.tar.xz
@@ -123,7 +123,7 @@ jobs:
 
     steps:
     - name: Checkout code
-      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #v7.0.1
+      uses: actions/checkout@v7.0.1
 
     - name: Set up rust toolchain
       uses: dtolnay/rust-toolchain@6c977a6ca4077a0ceb28ffbe03f59d46e9ac8772
@@ -143,7 +143,7 @@ jobs:
           bite
 
     - name: Upload artifact
-      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 #v7.0.2
+      uses: actions/upload-artifact@v7.0.2
       with:
         name: ${{ github.ref_name }}-${{ matrix.target }}
         path: ${{ github.ref_name }}-${{ matrix.target }}.tar.xz
@@ -154,7 +154,7 @@ jobs:
     runs-on: macos-latest
     steps:
     - name: Checkout code
-      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #v7.0.1
+      uses: actions/checkout@v7.0.1
 
     - name: Set up rust toolchain
       uses: dtolnay/rust-toolchain@6c977a6ca4077a0ceb28ffbe03f59d46e9ac8772
@@ -170,7 +170,7 @@ jobs:
         zip $GITHUB_WORKSPACE/${{ github.ref_name }}-macos.zip bite
 
     - name: Upload artifact
-      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 #v7.0.2
+      uses: actions/upload-artifact@v7.0.2
       with:
         name: ${{ github.ref_name }}-macos
         path: ${{ github.ref_name }}-macos.zip
@@ -186,13 +186,13 @@ jobs:
 
     steps:
     - name: Download artifacts
-      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 #v8.0.2
+      uses: actions/download-artifact@v8.0.2
       with:
         path: artifacts
         merge-multiple: true
 
     - name: Create GitHub release
-      uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 #v3.0.3
+      uses: softprops/action-gh-release@v3.0.3
       with:
         files: artifacts/*
         fail_on_unmatched_files: true

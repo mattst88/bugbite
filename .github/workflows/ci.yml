@@ -24,7 +24,7 @@ jobs:
       version: ${{ steps.msrv.outputs.version }}
     steps:
     - name: Checkout code
-      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #v7.0.1
+      uses: actions/checkout@v7.0.1
 
     - name: Get the minimum supported rust version (MSRV)
       id: msrv
@@ -54,7 +54,7 @@ jobs:
 
     steps:
     - name: Checkout code
-      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #v7.0.1
+      uses: actions/checkout@v7.0.1
 
     - name: Set up rust toolchain
       uses: dtolnay/rust-toolchain@6c977a6ca4077a0ceb28ffbe03f59d46e9ac8772
@@ -64,18 +64,18 @@ jobs:
         components: llvm-tools-preview
 
     - name: Install cargo-nextest
-      uses: taiki-e/install-action@1e29709c0ec63babbe8f266397a465f29a825f91 #v2.87.31
+      uses: taiki-e/install-action@v2.87.31
       with:
         tool: nextest
 
     - name: Install grcov
       if: ${{ matrix.rust == 'stable' && runner.os == 'Linux' }}
-      uses: taiki-e/install-action@1e29709c0ec63babbe8f266397a465f29a825f91 #v2.87.31
+      uses: taiki-e/install-action@v2.87.31
       with:
         tool: grcov
 
     - name: Set up rust build cache
-      uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 #v2.9.3
+      uses: Swatinem/rust-cache@v2.9.3
       with:
         # only save cache when running on the main branch
         save-if: ${{ github.ref_name == 'main' }}
@@ -155,7 +155,7 @@ jobs:
 
     - name: Upload coverage to Codecov
       if: ${{ steps.coverage.outputs.coverage == 'true' }}
-      uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 #v7.1.1
+      uses: codecov/codecov-action@v7.1.1
       with:
         token: ${{ secrets.CODECOV_TOKEN }}
         files: coverage/lcov

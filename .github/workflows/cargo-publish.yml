@@ -33,7 +33,7 @@ jobs:
         echo "VERSION=${TAG##*[a-z]-}" >> $GITHUB_ENV
 
     - name: Checkout code
-      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #v7.0.1
+      uses: actions/checkout@v7.0.1
 
     - name: Set up rust toolchain
       uses: dtolnay/rust-toolchain@6c977a6ca4077a0ceb28ffbe03f59d46e9ac8772
@@ -41,7 +41,7 @@ jobs:
         toolchain: stable
 
     - name: Install cargo-nextest
-      uses: taiki-e/install-action@1e29709c0ec63babbe8f266397a465f29a825f91 #v2.87.31
+      uses: taiki-e/install-action@v2.87.31
       with:
         tool: nextest
 
