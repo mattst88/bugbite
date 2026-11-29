@@ -6,7 +6,7 @@ use base64::prelude::*;
 use serde::Serialize;
 use serde_with::{DeserializeFromStr, SerializeDisplay, skip_serializing_none};
 use strum::{Display, EnumIter, EnumString, IntoEnumIterator, IntoStaticStr};
-use winnow::combinator::opt;
+use winnow::combinator::{alt, opt};
 use winnow::error::{AddContext, ContextError, ErrMode, StrContext, StrContextValue};
 use winnow::prelude::*;
 use winnow::token::{rest, take_until};
@@ -89,14 +89,19 @@ impl Op {
     }
 }
 
+/// A single value, comparison operator filter, or range interval.
 #[derive(DeserializeFromStr, SerializeDisplay, Debug, PartialEq, Eq, Clone)]
 pub enum RangeOrValue<T: Eq> {
-    Value(T),
+    /// A single-bound comparison filter (e.g., `<=1w`, `>10`).
     RangeOp(RangeOp<T>),
+    /// A bounded or unbounded range interval (e.g., `1..5`, `..10`).
     Range(Range<T>),
+    /// An exact value.
+    Value(T),
 }
 
 impl<T: Eq> RangeOrValue<T> {
+    /// Returns `true` if `item` is contained within the range.
     pub fn matches<V>(&self, item: &V) -> bool
     where
         T: PartialEq<V>,
@@ -111,23 +116,42 @@ impl<T: Eq> RangeOrValue<T> {
     }
 }
 
+/// Parses an exact [`RangeOrValue::Value`].
+fn parse_value<T>(input: &mut &str) -> ModalResult<T>
+where
+    T: FromStr,
+{
+    let val = rest.verify(|v: &&str| !v.is_empty()).parse_next(input)?;
+    val.parse::<T>()
+        .map_err(|_| ErrMode::Backtrack(ContextError::new()))
+}
+
+/// Parses a [`RangeOrValue`] from a stream, trying [`RangeOp`] and [`Range`] before a plain [`RangeOrValue::Value`].
+pub(crate) fn parse_range_or_value<T>(input: &mut &str) -> ModalResult<RangeOrValue<T>>
+where
+    T: FromStr + Eq,
+{
+    alt((
+        parse_range_op.map(RangeOrValue::RangeOp),
+        parse_range.map(RangeOrValue::Range),
+        parse_value.map(RangeOrValue::Value),
+    ))
+    .context(StrContext::Expected(StrContextValue::Description(
+        "range operator (e.g., <=1), or range (e.g., 1..5), or value",
+    )))
+    .parse_next(input)
+}
+
 impl<T> FromStr for RangeOrValue<T>
 where
     T: FromStr + Eq,
-    T::Err: std::fmt::Display + std::fmt::Debug,
 {
     type Err = Error;
 
-    fn from_str(s: &str) -> Result<Self, Self::Err> {
-        if let Ok(value) = s.parse() {
-            Ok(RangeOrValue::Value(value))
-        } else if let Ok(value) = s.parse() {
-            Ok(RangeOrValue::RangeOp(value))
-        } else if let Ok(value) = s.parse() {
-            Ok(RangeOrValue::Range(value))
-        } else {
-            Err(Error::InvalidValue(format!("invalid range or value: {s}")))
-        }
+    fn from_str(s: &str) -> crate::Result<Self> {
+        parse_range_or_value
+            .parse(s)
+            .map_err(|e| Error::InvalidValue(format!("invalid range or value: {s}:\n{e}")))
     }
 }
 
