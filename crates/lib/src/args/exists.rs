@@ -3,8 +3,8 @@ use std::str::FromStr;
 
 use itertools::Itertools;
 use serde_with::{DeserializeFromStr, SerializeDisplay};
-use winnow::combinator::{alt, eof, separated};
-use winnow::error::{ContextError, ErrMode, StrContext, StrContextValue};
+use winnow::combinator::{eof, opt, separated};
+use winnow::error::{StrContext, StrContextValue};
 use winnow::prelude::*;
 use winnow::token::take_while;
 
@@ -32,30 +32,45 @@ impl<T> ExistsOrValues<MaybeStdinVec<T>> {
     }
 }
 
-impl<T: FromStr + Clone> ExistsOrValues<T> {
-    /// Parses a single comma-delimited item using [`FromStr`].
+impl<T> ExistsOrValues<T>
+where
+    T: FromStr,
+    T::Err: std::error::Error + Send + Sync + 'static,
+{
+    /// Parses a single comma-delimited item using [`FromStr`], preserving any underlying error cause.
     fn parse_item(input: &mut &str) -> ModalResult<T> {
-        let item = take_while(0.., |c| c != ',').parse_next(input)?;
-        item.parse::<T>()
-            .map_err(|_| ErrMode::Backtrack(ContextError::new()))
+        take_while(0.., |c| c != ',')
+            .try_map(T::from_str)
+            .parse_next(input)
     }
 }
 
-impl<T: FromStr + Clone> Parse for ExistsOrValues<T> {
+impl<T> Parse for ExistsOrValues<T>
+where
+    T: FromStr,
+    T::Err: std::error::Error + Send + Sync + 'static,
+{
     fn parse(input: &mut &str) -> ModalResult<Self> {
-        alt((
-            ("true", eof).value(Self::Exists(true)),
-            ("false", eof).value(Self::Exists(false)),
-            separated(1.., Self::parse_item, ',').map(Self::Values),
-        ))
-        .context(StrContext::Expected(StrContextValue::Description(
-            "boolean ('true' or 'false') or comma-separated values",
-        )))
-        .parse_next(input)
+        if opt(("true", eof)).parse_next(input)?.is_some() {
+            Ok(Self::Exists(true))
+        } else if opt(("false", eof)).parse_next(input)?.is_some() {
+            Ok(Self::Exists(false))
+        } else {
+            separated(1.., Self::parse_item, ',')
+                .map(Self::Values)
+                .context(StrContext::Expected(StrContextValue::Description(
+                    "boolean ('true' or 'false') or comma-separated values",
+                )))
+                .parse_next(input)
+        }
     }
 }
 
-impl<T: FromStr + Clone> FromStr for ExistsOrValues<T> {
+impl<T> FromStr for ExistsOrValues<T>
+where
+    T: FromStr,
+    T::Err: std::error::Error + Send + Sync + 'static,
+{
     type Err = Error;
 
     fn from_str(s: &str) -> crate::Result<Self> {

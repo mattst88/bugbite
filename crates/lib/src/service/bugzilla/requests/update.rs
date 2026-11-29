@@ -27,9 +27,10 @@ pub enum RangeOrSet<T: FromStr + PartialOrd + Eq + Hash> {
     Set(IndexSet<T>),
 }
 
-impl<T: FromStr + PartialOrd + Eq + Hash> FromStr for RangeOrSet<T>
+impl<T> FromStr for RangeOrSet<T>
 where
-    T::Err: fmt::Display + fmt::Debug,
+    T: FromStr + PartialOrd + Eq + Hash,
+    T::Err: std::error::Error + Send + Sync + 'static,
 {
     type Err = crate::Error;
 
@@ -371,9 +372,10 @@ pub struct CommentPrivacy<T: FromStr + PartialOrd + Eq + Hash> {
     is_private: TriBool,
 }
 
-impl<T: FromStr + PartialOrd + Eq + Hash> FromStr for CommentPrivacy<T>
+impl<T> FromStr for CommentPrivacy<T>
 where
-    T::Err: fmt::Display + fmt::Debug,
+    T: FromStr + PartialOrd + Eq + Hash,
+    T::Err: std::error::Error + Send + Sync + 'static,
 {
     type Err = crate::Error;
 

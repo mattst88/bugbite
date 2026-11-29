@@ -7,7 +7,9 @@ use serde::Serialize;
 use serde_with::{DeserializeFromStr, SerializeDisplay, skip_serializing_none};
 use strum::{Display, EnumIter, EnumString, IntoEnumIterator, IntoStaticStr};
 use winnow::combinator::{alt, opt};
-use winnow::error::{AddContext, ContextError, ErrMode, StrContext, StrContextValue};
+use winnow::error::{
+    AddContext, ContextError, ErrMode, FromExternalError, StrContext, StrContextValue,
+};
 use winnow::prelude::*;
 use winnow::token::{rest, take_until};
 
@@ -127,7 +129,11 @@ pub enum RangeOrValue<T: Eq> {
     Value(T),
 }
 
-impl<T: FromStr + Eq> RangeOrValue<T> {
+impl<T> RangeOrValue<T>
+where
+    T: FromStr + Eq,
+    T::Err: std::error::Error + Send + Sync + 'static,
+{
     /// Returns `true` if `item` is contained within the range.
     pub fn matches<V>(&self, item: &V) -> bool
     where
@@ -144,13 +150,17 @@ impl<T: FromStr + Eq> RangeOrValue<T> {
 
     /// Parses an exact [`RangeOrValue::Value`].
     fn parse_value(input: &mut &str) -> ModalResult<T> {
-        let val = rest.verify(|v: &str| !v.is_empty()).parse_next(input)?;
-        val.parse::<T>()
-            .map_err(|_| ErrMode::Backtrack(ContextError::new()))
+        rest.verify(|v: &&str| !v.is_empty())
+            .try_map(T::from_str)
+            .parse_next(input)
     }
 }
 
-impl<T: FromStr + Eq> Parse for RangeOrValue<T> {
+impl<T> Parse for RangeOrValue<T>
+where
+    T: FromStr + Eq,
+    T::Err: std::error::Error + Send + Sync + 'static,
+{
     fn parse(input: &mut &str) -> ModalResult<Self> {
         alt((
             RangeOp::parse.map(Self::RangeOp),
@@ -164,7 +174,11 @@ impl<T: FromStr + Eq> Parse for RangeOrValue<T> {
     }
 }
 
-impl<T: FromStr + Eq> FromStr for RangeOrValue<T> {
+impl<T> FromStr for RangeOrValue<T>
+where
+    T: FromStr + Eq,
+    T::Err: std::error::Error + Send + Sync + 'static,
+{
     type Err = Error;
 
     fn from_str(s: &str) -> crate::Result<Self> {
@@ -278,18 +292,26 @@ impl<T: Eq> RangeOp<T> {
     }
 }
 
-impl<T: FromStr + Eq> Parse for RangeOp<T> {
+impl<T> Parse for RangeOp<T>
+where
+    T: FromStr + Eq,
+    T::Err: std::error::Error + Send + Sync + 'static,
+{
     fn parse(input: &mut &str) -> ModalResult<Self> {
         let op = Op::parse.parse_next(input)?;
-        let val = rest.verify(|v: &str| !v.is_empty()).parse_next(input)?;
-        let value = val
-            .parse::<T>()
-            .map_err(|_| ErrMode::Backtrack(ContextError::new()))?;
+        let value = rest
+            .verify(|v: &&str| !v.is_empty())
+            .try_map(T::from_str)
+            .parse_next(input)?;
         Ok(op.with_value(value))
     }
 }
 
-impl<T: FromStr + Eq> FromStr for RangeOp<T> {
+impl<T> FromStr for RangeOp<T>
+where
+    T: FromStr + Eq,
+    T::Err: std::error::Error + Send + Sync + 'static,
+{
     type Err = Error;
 
     fn from_str(s: &str) -> crate::Result<Self> {
@@ -322,7 +344,11 @@ pub enum Range<T: Eq> {
     Full(std::ops::RangeFull),
 }
 
-impl<T: FromStr + Eq> Range<T> {
+impl<T> Range<T>
+where
+    T: FromStr + Eq,
+    T::Err: std::error::Error + Send + Sync + 'static,
+{
     /// Returns `true` if `item` is contained within the range.
     pub fn matches<V>(&self, item: &V) -> bool
     where
@@ -340,19 +366,23 @@ impl<T: FromStr + Eq> Range<T> {
         }
     }
 
-    /// Parses an optional range bound slice.
-    fn parse_bound(raw: &str) -> Result<Option<T>, ErrMode<ContextError>> {
+    /// Parses an optional range bound slice using `T::from_str`, preserving any underlying error cause.
+    fn parse_bound(input: &mut &str, raw: &str) -> Result<Option<T>, ErrMode<ContextError>> {
         if raw.is_empty() {
             Ok(None)
         } else {
             raw.parse::<T>()
                 .map(Some)
-                .map_err(|_| ErrMode::Backtrack(ContextError::new()))
+                .map_err(|e| ErrMode::from_external_error(input, e))
         }
     }
 }
 
-impl<T: FromStr + Eq> Parse for Range<T> {
+impl<T> Parse for Range<T>
+where
+    T: FromStr + Eq,
+    T::Err: std::error::Error + Send + Sync + 'static,
+{
     fn parse(input: &mut &str) -> ModalResult<Self> {
         let checkpoint = input.checkpoint();
 
@@ -369,8 +399,8 @@ impl<T: FromStr + Eq> Parse for Range<T> {
         let end_str = rest.parse_next(input)?;
 
         // Parse start and end bounds if they exist.
-        let start = Self::parse_bound(start_str)?;
-        let end = Self::parse_bound(end_str)?;
+        let start = Self::parse_bound(input, start_str)?;
+        let end = Self::parse_bound(input, end_str)?;
 
         match (start, inclusive, end) {
             (Some(start), false, Some(finish)) => {
@@ -395,7 +425,11 @@ impl<T: FromStr + Eq> Parse for Range<T> {
     }
 }
 
-impl<T: FromStr + Eq> FromStr for Range<T> {
+impl<T> FromStr for Range<T>
+where
+    T: FromStr + Eq,
+    T::Err: std::error::Error + Send + Sync + 'static,
+{
     type Err = Error;
 
     fn from_str(s: &str) -> crate::Result<Self> {
@@ -441,7 +475,11 @@ pub enum SetChange<T> {
     Set(T),
 }
 
-impl<T: FromStr> Parse for SetChange<T> {
+impl<T> Parse for SetChange<T>
+where
+    T: FromStr,
+    T::Err: std::error::Error + Send + Sync + 'static,
+{
     fn parse(input: &mut &str) -> ModalResult<Self> {
         let prefix = opt(alt(('+', '-')))
             .context(StrContext::Expected(StrContextValue::Description(
@@ -449,10 +487,7 @@ impl<T: FromStr> Parse for SetChange<T> {
             )))
             .parse_next(input)?;
 
-        let value = rest
-            .parse_next(input)?
-            .parse::<T>()
-            .map_err(|_| ErrMode::Backtrack(ContextError::new()))?;
+        let value = rest.try_map(T::from_str).parse_next(input)?;
 
         match prefix {
             Some('+') => Ok(Self::Add(value)),
@@ -463,7 +498,11 @@ impl<T: FromStr> Parse for SetChange<T> {
     }
 }
 
-impl<T: FromStr> FromStr for SetChange<T> {
+impl<T> FromStr for SetChange<T>
+where
+    T: FromStr,
+    T::Err: std::error::Error + Send + Sync + 'static,
+{
     type Err = Error;
 
     fn from_str(s: &str) -> crate::Result<Self> {
@@ -516,5 +555,45 @@ impl<'a, T: FromStr> FromIterator<&'a SetChange<T>> for SetChanges<&'a T> {
             remove: Some(remove),
             set,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use indoc::indoc;
+
+    use super::*;
+
+    #[test]
+    fn parse_nested_range_error_chain() {
+        // 1. Range<u32> -> ParseIntError
+        let err = Range::<u32>::from_str("10..not_a_number").unwrap_err();
+        assert_eq!(
+            err.to_string(),
+            indoc! {"
+                invalid range: 10..not_a_number:
+                10..not_a_number
+                                ^
+                invalid digit found in string
+            "}
+            .trim()
+        );
+
+        // 2. Nested RangeOrValue -> Range<u32> -> ParseIntError
+        let err = RangeOrValue::<Range<u32>>::from_str("10..not_a_number").unwrap_err();
+        assert_eq!(
+            err.to_string(),
+            indoc! {"
+                invalid range or value: 10..not_a_number:
+                10..not_a_number
+                ^
+                expected range operator (e.g., <=1), or range (e.g., 1..5), or value
+                invalid range: 10..not_a_number:
+                10..not_a_number
+                                ^
+                invalid digit found in string
+            "}
+            .trim()
+        );
     }
 }
