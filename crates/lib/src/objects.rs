@@ -127,10 +127,7 @@ pub enum RangeOrValue<T: Eq> {
     Value(T),
 }
 
-impl<T> RangeOrValue<T>
-where
-    T: FromStr + Eq,
-{
+impl<T: FromStr + Eq> RangeOrValue<T> {
     /// Returns `true` if `item` is contained within the range.
     pub fn matches<V>(&self, item: &V) -> bool
     where
@@ -153,10 +150,7 @@ where
     }
 }
 
-impl<T> Parse for RangeOrValue<T>
-where
-    T: FromStr + Eq,
-{
+impl<T: FromStr + Eq> Parse for RangeOrValue<T> {
     fn parse(input: &mut &str) -> ModalResult<Self> {
         alt((
             RangeOp::parse.map(Self::RangeOp),
@@ -170,10 +164,7 @@ where
     }
 }
 
-impl<T> FromStr for RangeOrValue<T>
-where
-    T: FromStr + Eq,
-{
+impl<T: FromStr + Eq> FromStr for RangeOrValue<T> {
     type Err = Error;
 
     fn from_str(s: &str) -> crate::Result<Self> {
@@ -287,10 +278,7 @@ impl<T: Eq> RangeOp<T> {
     }
 }
 
-impl<T> Parse for RangeOp<T>
-where
-    T: FromStr + Eq,
-{
+impl<T: FromStr + Eq> Parse for RangeOp<T> {
     fn parse(input: &mut &str) -> ModalResult<Self> {
         let op = Op::parse.parse_next(input)?;
         let val = rest.verify(|v: &str| !v.is_empty()).parse_next(input)?;
@@ -301,10 +289,7 @@ where
     }
 }
 
-impl<T> FromStr for RangeOp<T>
-where
-    T: FromStr + Eq,
-{
+impl<T: FromStr + Eq> FromStr for RangeOp<T> {
     type Err = Error;
 
     fn from_str(s: &str) -> crate::Result<Self> {
@@ -337,10 +322,7 @@ pub enum Range<T: Eq> {
     Full(std::ops::RangeFull),
 }
 
-impl<T> Range<T>
-where
-    T: FromStr + Eq,
-{
+impl<T: FromStr + Eq> Range<T> {
     /// Returns `true` if `item` is contained within the range.
     pub fn matches<V>(&self, item: &V) -> bool
     where
@@ -370,10 +352,7 @@ where
     }
 }
 
-impl<T> Parse for Range<T>
-where
-    T: FromStr + Eq,
-{
+impl<T: FromStr + Eq> Parse for Range<T> {
     fn parse(input: &mut &str) -> ModalResult<Self> {
         let checkpoint = input.checkpoint();
 
@@ -416,10 +395,7 @@ where
     }
 }
 
-impl<T> FromStr for Range<T>
-where
-    T: FromStr + Eq,
-{
+impl<T: FromStr + Eq> FromStr for Range<T> {
     type Err = Error;
 
     fn from_str(s: &str) -> crate::Result<Self> {
@@ -465,10 +441,7 @@ pub enum SetChange<T> {
     Set(T),
 }
 
-impl<T> Parse for SetChange<T>
-where
-    T: FromStr,
-{
+impl<T: FromStr> Parse for SetChange<T> {
     fn parse(input: &mut &str) -> ModalResult<Self> {
         let prefix = opt(alt(('+', '-')))
             .context(StrContext::Expected(StrContextValue::Description(
