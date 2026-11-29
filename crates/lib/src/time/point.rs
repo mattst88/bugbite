@@ -57,11 +57,8 @@ fn parse_partial_date(input: &mut &str) -> ModalResult<Timestamp> {
     .parse_next(input)?
     .map_or((1, 1), |(m, d)| (m, d.unwrap_or(1)));
 
-    let date = Date::new(year, month, day)
-        .map_err(|_| winnow::error::ErrMode::Backtrack(winnow::error::ContextError::new()))?;
-
-    Offset::UTC
-        .to_timestamp(date.at(0, 0, 0, 0))
+    Date::new(year, month, day)
+        .and_then(|date| Offset::UTC.to_timestamp(date.at(0, 0, 0, 0)))
         .map_err(|_| winnow::error::ErrMode::Backtrack(winnow::error::ContextError::new()))
 }
 
@@ -145,6 +142,22 @@ mod tests {
             assert_eq!(time.to_string(), s);
             assert_eq!(time.as_ref(), s);
             assert_eq!(time.api(), api);
+        }
+    }
+
+    #[test]
+    fn invalid_partial_dates() {
+        for input in [
+            "2024-00",
+            "2024-13",
+            "2024-02-30",
+            "2023-02-29",
+            "2024-04-31",
+        ] {
+            assert!(
+                TimePoint::from_str(input).is_err(),
+                "expected error for {input}"
+            );
         }
     }
 }
