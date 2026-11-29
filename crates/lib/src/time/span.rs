@@ -211,18 +211,16 @@ mod tests {
 
         // i32 overflow
         for unit in ["y", "m"] {
-            let value = "2147483648";
-            let s = format!("{value}{unit}");
-            let err = TimeSpan::from_str(&s).unwrap_err();
-            assert_err_re!(err, format!("invalid time interval: {s}"));
+            let overflow = format!("{}{unit}", i32::MAX as i64 + 1);
+            let err = TimeSpan::from_str(&overflow).unwrap_err();
+            assert_err_re!(err, format!("invalid time interval: {overflow}"));
         }
 
         // i64 overflow
         for unit in ["w", "d", "h", "min", "s"] {
-            let value = "9223372036854775808";
-            let s = format!("{value}{unit}");
-            let err = TimeSpan::from_str(&s).unwrap_err();
-            assert_err_re!(err, format!("invalid time interval: {s}"));
+            let overflow = format!("{}{unit}", i64::MAX as i128 + 1);
+            let err = TimeSpan::from_str(&overflow).unwrap_err();
+            assert_err_re!(err, format!("invalid time interval: {overflow}"));
         }
 
         // valid
