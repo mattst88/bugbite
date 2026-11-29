@@ -108,9 +108,9 @@ impl Api for TimeSpanOrPoint {
 
 #[cfg(test)]
 mod tests {
-    use crate::test::assert_err_re;
-
     use jiff::{ToSpan, tz::TimeZone};
+
+    use crate::test::assert_err_re;
 
     use super::*;
 

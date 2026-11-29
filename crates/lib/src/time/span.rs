@@ -189,6 +189,8 @@ impl Api for TimeSpan {
 
 #[cfg(test)]
 mod tests {
+    use jiff::ToSpan;
+
     use crate::test::assert_err_re;
 
     use super::*;
@@ -241,5 +243,44 @@ mod tests {
             let err = TimeSpan::from_str(input).unwrap_err();
             assert_err_re!(err, "non-zero time interval");
         }
+    }
+
+    #[test]
+    fn partial_eq_time_span() {
+        let a = TimeSpan::from_str("1y2m").unwrap();
+        let b = TimeSpan::from_str("1y2m").unwrap();
+        let diff_units = TimeSpan::from_str("14m").unwrap();
+        let diff_raw = TimeSpan::from_str("01y2m").unwrap();
+
+        assert_eq!(a, b);
+        assert_ne!(a, diff_units);
+        assert_ne!(a, diff_raw);
+    }
+
+    #[test]
+    fn partial_eq_time_span_with_timestamp() {
+        let span = TimeSpan::from_str("1d").unwrap();
+        let now = Timestamp::now();
+
+        assert_ne!(span, now);
+        assert!(!span.eq(&now));
+    }
+
+    #[test]
+    fn partial_ord_time_span_with_timestamp() {
+        let span = TimeSpan::from_str("1d").unwrap();
+        let now_utc = Timestamp::now().to_zoned_datetime(TimeZone::UTC);
+        let older = now_utc.checked_sub(2.days()).unwrap().timestamp();
+        let newer = now_utc.checked_sub(1.hour()).unwrap().timestamp();
+
+        assert_eq!(span.partial_cmp(&older), Some(Ordering::Greater));
+        assert!(span > older);
+
+        assert_eq!(span.partial_cmp(&newer), Some(Ordering::Less));
+        assert!(span < newer);
+
+        // overflow returns None
+        let huge = TimeSpan::from_str("19998y").unwrap();
+        assert_eq!(huge.partial_cmp(&Timestamp::now()), None);
     }
 }
