@@ -6,9 +6,10 @@ use base64::prelude::*;
 use serde::Serialize;
 use serde_with::{DeserializeFromStr, SerializeDisplay, skip_serializing_none};
 use strum::{Display, EnumIter, EnumString, IntoEnumIterator, IntoStaticStr};
+use winnow::combinator::opt;
 use winnow::error::{AddContext, ContextError, ErrMode, StrContext, StrContextValue};
 use winnow::prelude::*;
-use winnow::token::rest;
+use winnow::token::{rest, take_until};
 
 use crate::Error;
 use crate::traits::Contains;
@@ -294,17 +295,26 @@ impl<T: fmt::Display + Eq> fmt::Display for RangeOp<T> {
     }
 }
 
+/// A bounded or unbounded interval parsed from Rust range syntax
+/// (e.g., `0..1`, `0..=1`, `..1`, `0..`, `..`).
 #[derive(DeserializeFromStr, SerializeDisplay, Debug, PartialEq, Eq, Clone)]
 pub enum Range<T: Eq> {
-    Range(std::ops::Range<T>),                  // 0..1
-    Inclusive(std::ops::RangeInclusive<T>),     // 0..=1
-    To(std::ops::RangeTo<T>),                   // ..1
-    ToInclusive(std::ops::RangeToInclusive<T>), // ..=1
-    From(std::ops::RangeFrom<T>),               // 0..
-    Full(std::ops::RangeFull),                  // ..
+    /// Half-open range (`start..end`).
+    Range(std::ops::Range<T>),
+    /// Closed range (`start..=end`).
+    Inclusive(std::ops::RangeInclusive<T>),
+    /// Half-open range bounded only above (`..end`).
+    To(std::ops::RangeTo<T>),
+    /// Closed range bounded only above (`..=end`).
+    ToInclusive(std::ops::RangeToInclusive<T>),
+    /// Range bounded only below (`start..`).
+    From(std::ops::RangeFrom<T>),
+    /// Unbounded range (`..`).
+    Full(std::ops::RangeFull),
 }
 
 impl<T: Eq> Range<T> {
+    /// Returns `true` if `item` is contained within the range.
     pub fn matches<V>(&self, item: &V) -> bool
     where
         T: PartialEq<V>,
@@ -322,48 +332,72 @@ impl<T: Eq> Range<T> {
     }
 }
 
+/// Parses an optional range bound slice.
+fn parse_bound<T: FromStr>(raw: &str) -> Result<Option<T>, ErrMode<ContextError>> {
+    if raw.is_empty() {
+        Ok(None)
+    } else {
+        raw.parse::<T>()
+            .map(Some)
+            .map_err(|_| ErrMode::Backtrack(ContextError::new()))
+    }
+}
+
+/// Parses a [`Range`] from a stream by splitting around `..` or `..=`.
+pub(crate) fn parse_range<T>(input: &mut &str) -> ModalResult<Range<T>>
+where
+    T: FromStr + Eq,
+{
+    let checkpoint = input.checkpoint();
+
+    // Consume everything before `..` as the optional start bound.
+    let start_str = take_until(0.., "..")
+        .context(StrContext::Expected(StrContextValue::StringLiteral("..")))
+        .parse_next(input)?;
+
+    // Consume `..` and check for an optional `=` (inclusive upper bound).
+    "..".parse_next(input)?;
+    let inclusive = opt('=').parse_next(input)?.is_some();
+
+    // Consume the remaining input as the optional end bound.
+    let end_str = rest.parse_next(input)?;
+
+    // Parse start and end bounds if they exist.
+    let start = parse_bound::<T>(start_str)?;
+    let end = parse_bound::<T>(end_str)?;
+
+    match (start, inclusive, end) {
+        (Some(start), false, Some(finish)) => {
+            if start != finish {
+                Ok(Range::Range(start..finish))
+            } else {
+                Err(ErrMode::Backtrack(ContextError::new()).add_context(
+                    input,
+                    &checkpoint,
+                    StrContext::Expected(StrContextValue::Description("non-empty range")),
+                ))
+            }
+        }
+        (Some(start), true, Some(finish)) => Ok(Range::Inclusive(start..=finish)),
+        (None, false, Some(finish)) => Ok(Range::To(..finish)),
+        (None, true, Some(finish)) => Ok(Range::ToInclusive(..=finish)),
+        (Some(start), false, None) => Ok(Range::From(start..)),
+        (None, false, None) => Ok(Range::Full(..)),
+        // `start..=` and `..=` without an end bound are invalid range syntax.
+        (_, true, None) => Err(ErrMode::Backtrack(ContextError::new())),
+    }
+}
+
 impl<T> FromStr for Range<T>
 where
     T: FromStr + Eq,
-    T::Err: std::fmt::Display + std::fmt::Debug,
 {
     type Err = Error;
 
-    fn from_str(s: &str) -> Result<Self, Self::Err> {
-        // TODO: rework to use parser combinator (winnow)
-        let (start, op, finish) = if let Some((start, finish)) = s.split_once("..=") {
-            (start, "..=", finish)
-        } else if let Some((start, finish)) = s.split_once("..") {
-            (start, "..", finish)
-        } else {
-            return Err(Error::InvalidValue(format!("invalid range: {s}")));
-        };
-
-        let parse = |value: &str| -> crate::Result<Option<T>> {
-            if !value.is_empty() {
-                Ok(Some(value.parse().map_err(|e| {
-                    Error::InvalidValue(format!("invalid range value: {value}: {e}"))
-                })?))
-            } else {
-                Ok(None)
-            }
-        };
-
-        match (parse(start)?, op, parse(finish)?) {
-            (Some(start), "..", Some(finish)) => {
-                if start != finish {
-                    Ok(Range::Range(start..finish))
-                } else {
-                    Err(Error::InvalidValue(format!("empty range: {s}")))
-                }
-            }
-            (Some(start), "..", None) => Ok(Range::From(start..)),
-            (None, "..", Some(finish)) => Ok(Range::To(..finish)),
-            (None, "..", None) => Ok(Range::Full(..)),
-            (Some(start), "..=", Some(finish)) => Ok(Range::Inclusive(start..=finish)),
-            (None, "..=", Some(finish)) => Ok(Range::ToInclusive(..=finish)),
-            _ => Err(Error::InvalidValue(format!("invalid range: {s}"))),
-        }
+    fn from_str(s: &str) -> crate::Result<Self> {
+        parse_range
+            .parse(s)
+            .map_err(|e| Error::InvalidValue(format!("invalid range: {s}:\n{e}")))
     }
 }
 
