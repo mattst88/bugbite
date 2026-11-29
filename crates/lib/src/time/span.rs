@@ -234,4 +234,12 @@ mod tests {
             assert!(api.parse::<Timestamp>().is_ok());
         }
     }
+
+    #[test]
+    fn reject_zero_time_span() {
+        for input in ["0y", "0m", "0w", "0d", "0h", "0min", "0s", "00d", "0y0m0d"] {
+            let err = TimeSpan::from_str(input).unwrap_err();
+            assert_err_re!(err, format!("non-zero time interval"));
+        }
+    }
 }
