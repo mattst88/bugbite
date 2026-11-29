@@ -110,6 +110,8 @@ impl Api for TimeSpanOrPoint {
 mod tests {
     use crate::test::assert_err_re;
 
+    use jiff::{ToSpan, tz::TimeZone};
+
     use super::*;
 
     #[test]
@@ -128,5 +130,65 @@ mod tests {
             let api = time.api();
             assert!(api.parse::<Timestamp>().is_ok());
         }
+    }
+
+    #[test]
+    fn compare_point_with_timestamp() {
+        let point = TimeSpanOrPoint::from_str("2024-06-15T12:00:00Z").unwrap();
+        let target: Timestamp = "2024-06-15T12:00:00Z".parse().unwrap();
+        let before: Timestamp = "2024-06-15T11:59:59Z".parse().unwrap();
+        let after: Timestamp = "2024-06-15T12:00:01Z".parse().unwrap();
+
+        // Equality (both directions)
+        assert_eq!(point, target);
+        assert_eq!(target, point);
+        assert_ne!(point, before);
+        assert_ne!(before, point);
+
+        // Ordering: point == target
+        assert_eq!(point.partial_cmp(&target), Some(Ordering::Equal));
+        assert_eq!(target.partial_cmp(&point), Some(Ordering::Equal));
+        assert!(point <= target);
+        assert!(point >= target);
+        assert!(target <= point);
+        assert!(target >= point);
+
+        // Ordering: point > before (before < point)
+        assert_eq!(point.partial_cmp(&before), Some(Ordering::Greater));
+        assert_eq!(before.partial_cmp(&point), Some(Ordering::Less));
+        assert!(point > before);
+        assert!(before < point);
+
+        // Ordering: point < after (after > point)
+        assert_eq!(point.partial_cmp(&after), Some(Ordering::Less));
+        assert_eq!(after.partial_cmp(&point), Some(Ordering::Greater));
+        assert!(point < after);
+        assert!(after > point);
+    }
+
+    #[test]
+    fn compare_span_with_timestamp() {
+        let span = TimeSpanOrPoint::from_str("1d").unwrap();
+        let now_utc = Timestamp::now().to_zoned_datetime(TimeZone::UTC);
+        let older_than_span = now_utc.checked_sub(2.days()).unwrap().timestamp();
+        let newer_than_span = now_utc.checked_sub(1.hour()).unwrap().timestamp();
+
+        // Span cutoff (~1d ago) > older_than_span (2d ago)
+        assert_eq!(span.partial_cmp(&older_than_span), Some(Ordering::Greater));
+        assert_eq!(older_than_span.partial_cmp(&span), Some(Ordering::Less));
+        assert!(span > older_than_span);
+        assert!(older_than_span < span);
+
+        // Span cutoff (~1d ago) < newer_than_span (1h ago)
+        assert_eq!(span.partial_cmp(&newer_than_span), Some(Ordering::Less));
+        assert_eq!(newer_than_span.partial_cmp(&span), Some(Ordering::Greater));
+        assert!(span < newer_than_span);
+        assert!(newer_than_span > span);
+
+        // PartialEq for Span: `value < other` (true when cutoff is before `other`, i.e., `other` is within the span)
+        assert_eq!(span, newer_than_span);
+        assert_eq!(newer_than_span, span);
+        assert_ne!(span, older_than_span);
+        assert_ne!(older_than_span, span);
     }
 }
