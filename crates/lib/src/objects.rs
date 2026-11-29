@@ -452,34 +452,48 @@ impl<T: PartialOrd + Eq> Contains<T> for Range<T> {
     }
 }
 
-/// Supported change variants for set-based fields.
+/// Modification operation for set-based fields.
 #[derive(DeserializeFromStr, SerializeDisplay, Debug, Eq, PartialEq, Clone)]
 pub enum SetChange<T> {
+    /// Add an item (`+value`).
     Add(T),
+    /// Remove an item (`-value`).
     Remove(T),
+    /// Replace the set with an item (`value`).
     Set(T),
+}
+
+/// Parses a [`SetChange`] from a stream by matching an optional `+` or `-` prefix.
+pub(crate) fn parse_set_change<T>(input: &mut &str) -> ModalResult<SetChange<T>>
+where
+    T: FromStr,
+{
+    let prefix = opt(alt(('+', '-')))
+        .context(StrContext::Expected(StrContextValue::Description(
+            "optional '+' or '-' prefix",
+        )))
+        .parse_next(input)?;
+
+    let value = rest
+        .parse_next(input)?
+        .parse::<T>()
+        .map_err(|_| ErrMode::Backtrack(ContextError::new()))?;
+
+    match prefix {
+        Some('+') => Ok(SetChange::Add(value)),
+        Some('-') => Ok(SetChange::Remove(value)),
+        None => Ok(SetChange::Set(value)),
+        Some(_) => unreachable!(),
+    }
 }
 
 impl<T: FromStr> FromStr for SetChange<T> {
     type Err = Error;
 
     fn from_str(s: &str) -> crate::Result<Self> {
-        if let Some(value) = s.strip_prefix('+') {
-            let value = value
-                .parse()
-                .map_err(|_| Error::InvalidValue(format!("failed parsing change: {s}")))?;
-            Ok(Self::Add(value))
-        } else if let Some(value) = s.strip_prefix('-') {
-            let value = value
-                .parse()
-                .map_err(|_| Error::InvalidValue(format!("failed parsing change: {s}")))?;
-            Ok(Self::Remove(value))
-        } else {
-            let value = s
-                .parse()
-                .map_err(|_| Error::InvalidValue(format!("failed parsing change: {s}")))?;
-            Ok(Self::Set(value))
-        }
+        parse_set_change
+            .parse(s)
+            .map_err(|e| Error::InvalidValue(format!("failed parsing change: {s}:\n{e}")))
     }
 }
 
@@ -493,11 +507,15 @@ impl<T: fmt::Display> fmt::Display for SetChange<T> {
     }
 }
 
+/// Accumulated additions, removals, and replacements for a set-based field.
 #[skip_serializing_none]
-#[derive(Serialize)]
+#[derive(Serialize, Debug, Default, PartialEq, Eq, Clone)]
 pub struct SetChanges<T> {
+    /// Items to add to the set.
     pub add: Option<Vec<T>>,
+    /// Items to remove from the set.
     pub remove: Option<Vec<T>>,
+    /// Items to overwrite the entire set with.
     pub set: Option<Vec<T>>,
 }
 
