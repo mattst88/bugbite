@@ -498,10 +498,10 @@ pub enum FilterField {
 
 impl FilterField {
     /// Return an iterator over all FilterField variants.
-    pub fn iter() -> impl Iterator<Item = FilterField> {
+    pub fn iter() -> impl Iterator<Item = Self> {
         BugField::iter()
-            .map(FilterField::Bug)
-            .chain(GroupField::iter().map(FilterField::Group))
+            .map(Self::Bug)
+            .chain(GroupField::iter().map(Self::Group))
     }
 }
 
