@@ -5,7 +5,7 @@ use bugbite::service::bugzilla::attachment::create::Attachment;
 use bugbite::traits::RequestSend;
 use camino_tempfile::NamedUtf8TempFile;
 use itertools::Itertools;
-use jiff::{Timestamp, Unit};
+use jiff::Timestamp;
 use predicates::prelude::*;
 use uuid::Uuid;
 
@@ -56,10 +56,10 @@ async fn filters() -> anyhow::Result<()> {
             .success();
     }
 
-    // get current time rounded to seconds
-    let updated = Timestamp::now().round(Unit::Second)?.to_string();
     // delay at least a second so updated attachment uses a different timestamp
     thread::sleep(Duration::from_secs(1));
+    // capture current second (truncated, not rounded up) to avoid race conditions
+    let updated = Timestamp::from_second(Timestamp::now().as_second())?.to_string();
 
     // update attachment
     let uuid = Uuid::new_v4();
