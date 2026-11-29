@@ -14,7 +14,7 @@ use crate::objects::{Range, RangeOp, RangeOrValue};
 use crate::query::{Order, Query};
 use crate::service::redmine::Redmine;
 use crate::service::redmine::objects::Issue;
-use crate::time::TimeDeltaOrStatic;
+use crate::time::TimeSpanOrPoint;
 use crate::traits::{Api, InjectAuth, Merge, ParseResponse, RequestPagedStream, RequestTemplate};
 
 #[derive(Serialize, Debug, Clone, PartialEq)]
@@ -204,17 +204,17 @@ impl Request {
         self
     }
 
-    pub fn created(&mut self, value: RangeOrValue<TimeDeltaOrStatic>) -> &mut Self {
+    pub fn created(&mut self, value: RangeOrValue<TimeSpanOrPoint>) -> &mut Self {
         self.params.created = Some(value);
         self
     }
 
-    pub fn updated(&mut self, value: RangeOrValue<TimeDeltaOrStatic>) -> &mut Self {
+    pub fn updated(&mut self, value: RangeOrValue<TimeSpanOrPoint>) -> &mut Self {
         self.params.updated = Some(value);
         self
     }
 
-    pub fn closed(&mut self, value: RangeOrValue<TimeDeltaOrStatic>) -> &mut Self {
+    pub fn closed(&mut self, value: RangeOrValue<TimeSpanOrPoint>) -> &mut Self {
         self.params.closed = Some(value);
         self
     }
@@ -270,9 +270,9 @@ pub struct Parameters {
     pub relates: Option<ExistsOrValues<u64>>,
     pub ids: Option<Vec<RangeOrValue<u64>>>,
 
-    pub created: Option<RangeOrValue<TimeDeltaOrStatic>>,
-    pub updated: Option<RangeOrValue<TimeDeltaOrStatic>>,
-    pub closed: Option<RangeOrValue<TimeDeltaOrStatic>>,
+    pub created: Option<RangeOrValue<TimeSpanOrPoint>>,
+    pub updated: Option<RangeOrValue<TimeSpanOrPoint>>,
+    pub closed: Option<RangeOrValue<TimeSpanOrPoint>>,
 
     pub limit: Option<usize>,
     pub offset: Option<usize>,
@@ -380,7 +380,7 @@ impl<'a> QueryBuilder<'a> {
         Ok(())
     }
 
-    fn time(&mut self, field: &str, value: &RangeOrValue<TimeDeltaOrStatic>) {
+    fn time(&mut self, field: &str, value: &RangeOrValue<TimeSpanOrPoint>) {
         match value {
             RangeOrValue::Value(value) => {
                 let value = value.api();
@@ -562,7 +562,7 @@ mod tests {
         // valid operator-based ID ranges
         let id_ranges = ["<10", "<=10", "=10", "!=10", ">=10", ">10"];
 
-        // valid TimeDeltaOrStatic values
+        // valid TimeSpanOrPoint values
         let times = vec![
             "2020",
             "2020-02",

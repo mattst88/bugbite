@@ -4,7 +4,7 @@ use serde_with::skip_serializing_none;
 use crate::args::ExistsOrValues;
 use crate::service::bugzilla::objects::Attachment;
 use crate::service::bugzilla::{BugField, Bugzilla, search};
-use crate::time::TimeDeltaOrStatic;
+use crate::time::TimeSpanOrPoint;
 use crate::traits::{Merge, RequestPagedStream, RequestSend, RequestTemplate};
 
 pub use crate::objects::RangeOrValue;
@@ -53,8 +53,8 @@ pub struct Parameters {
     pub mime: Option<Vec<Vec<Match>>>,
     pub size: Option<RangeOrValue<u64>>,
 
-    pub created: Option<RangeOrValue<TimeDeltaOrStatic>>,
-    pub updated: Option<RangeOrValue<TimeDeltaOrStatic>>,
+    pub created: Option<RangeOrValue<TimeSpanOrPoint>>,
+    pub updated: Option<RangeOrValue<TimeSpanOrPoint>>,
 
     pub obsolete: Option<bool>,
     pub patch: Option<bool>,

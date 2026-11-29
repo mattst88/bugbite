@@ -6,7 +6,7 @@ use bugbite::output::render_search;
 use bugbite::query::Order;
 use bugbite::service::bugzilla::search::*;
 use bugbite::service::bugzilla::{Bugzilla, FilterField};
-use bugbite::time::TimeDeltaOrStatic;
+use bugbite::time::TimeSpanOrPoint;
 use bugbite::traits::{Merge, RequestTemplate};
 use clap::Args;
 
@@ -305,15 +305,15 @@ struct QueryOptions {
 struct TimeOptions {
     /// restrict by creation time
     #[arg(short, long, value_name = "TIME")]
-    created: Option<RangeOrValue<TimeDeltaOrStatic>>,
+    created: Option<RangeOrValue<TimeSpanOrPoint>>,
 
     /// restrict by update time
     #[arg(short, long, value_name = "TIME")]
-    updated: Option<RangeOrValue<TimeDeltaOrStatic>>,
+    updated: Option<RangeOrValue<TimeSpanOrPoint>>,
 
     /// restrict by closed time
     #[arg(long, value_name = "TIME")]
-    closed: Option<RangeOrValue<TimeDeltaOrStatic>>,
+    closed: Option<RangeOrValue<TimeSpanOrPoint>>,
 }
 
 #[derive(Args, Debug)]

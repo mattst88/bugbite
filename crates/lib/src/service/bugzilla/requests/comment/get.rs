@@ -5,7 +5,7 @@ use url::Url;
 use crate::Error;
 use crate::service::bugzilla::Bugzilla;
 use crate::service::bugzilla::objects::Comment;
-use crate::time::TimeDeltaOrStatic;
+use crate::time::TimeSpanOrPoint;
 use crate::traits::{InjectAuth, ParseResponse, RequestSend};
 
 #[derive(Debug)]
@@ -59,7 +59,7 @@ impl Request {
         self
     }
 
-    pub fn created_after(&mut self, interval: TimeDeltaOrStatic) -> &mut Self {
+    pub fn created_after(&mut self, interval: TimeSpanOrPoint) -> &mut Self {
         self.params.created_after = Some(interval);
         self
     }
@@ -117,7 +117,7 @@ impl RequestSend for Request {
 #[derive(Debug, Default)]
 pub struct Parameters {
     pub attachment: Option<bool>,
-    pub created_after: Option<TimeDeltaOrStatic>,
+    pub created_after: Option<TimeSpanOrPoint>,
     pub creator: Option<String>,
 }
 

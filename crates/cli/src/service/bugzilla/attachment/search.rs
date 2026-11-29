@@ -5,7 +5,7 @@ use bugbite::args::{Csv, ExistsOrValues, MaybeStdinVec};
 use bugbite::service::bugzilla::Bugzilla;
 use bugbite::service::bugzilla::attachment::search::*;
 use bugbite::service::bugzilla::search::Match;
-use bugbite::time::TimeDeltaOrStatic;
+use bugbite::time::TimeSpanOrPoint;
 use bugbite::traits::{Merge, RequestSend, RequestTemplate};
 use clap::Args;
 
@@ -41,11 +41,11 @@ struct Params {
 
     /// filter by creation time
     #[arg(short, long)]
-    created: Option<RangeOrValue<TimeDeltaOrStatic>>,
+    created: Option<RangeOrValue<TimeSpanOrPoint>>,
 
     /// filter by update time
     #[arg(short, long, value_name = "TIME")]
-    updated: Option<RangeOrValue<TimeDeltaOrStatic>>,
+    updated: Option<RangeOrValue<TimeSpanOrPoint>>,
 
     /// filter by obsolete status
     #[arg(

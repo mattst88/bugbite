@@ -19,7 +19,7 @@ use crate::objects::{Range, RangeOp};
 use crate::query::{Order, Query};
 use crate::service::bugzilla::objects::Bug;
 use crate::service::bugzilla::{BugField, Bugzilla, FilterField};
-use crate::time::TimeDeltaOrStatic;
+use crate::time::TimeSpanOrPoint;
 use crate::traits::{Api, InjectAuth, Merge, ParseResponse, RequestPagedStream, RequestTemplate};
 
 pub use crate::objects::RangeOrValue;
@@ -664,7 +664,7 @@ impl Request {
 
     pub fn changed_at<I, S>(&mut self, values: I) -> &mut Self
     where
-        I: IntoIterator<Item = (S, RangeOrValue<TimeDeltaOrStatic>)>,
+        I: IntoIterator<Item = (S, RangeOrValue<TimeSpanOrPoint>)>,
         S: fmt::Display,
     {
         self.params.changed = Some(
@@ -879,17 +879,17 @@ impl Request {
         self
     }
 
-    pub fn created(&mut self, value: RangeOrValue<TimeDeltaOrStatic>) -> &mut Self {
+    pub fn created(&mut self, value: RangeOrValue<TimeSpanOrPoint>) -> &mut Self {
         self.params.created = Some(value);
         self
     }
 
-    pub fn updated(&mut self, value: RangeOrValue<TimeDeltaOrStatic>) -> &mut Self {
+    pub fn updated(&mut self, value: RangeOrValue<TimeSpanOrPoint>) -> &mut Self {
         self.params.updated = Some(value);
         self
     }
 
-    pub fn closed(&mut self, value: RangeOrValue<TimeDeltaOrStatic>) -> &mut Self {
+    pub fn closed(&mut self, value: RangeOrValue<TimeSpanOrPoint>) -> &mut Self {
         self.params.closed = Some(value);
         self
     }
@@ -951,9 +951,9 @@ pub struct Parameters {
     pub order: Option<Vec<Order<OrderField>>>,
     pub paged: Option<bool>,
 
-    pub created: Option<RangeOrValue<TimeDeltaOrStatic>>,
-    pub updated: Option<RangeOrValue<TimeDeltaOrStatic>>,
-    pub closed: Option<RangeOrValue<TimeDeltaOrStatic>>,
+    pub created: Option<RangeOrValue<TimeSpanOrPoint>>,
+    pub updated: Option<RangeOrValue<TimeSpanOrPoint>>,
+    pub closed: Option<RangeOrValue<TimeSpanOrPoint>>,
 
     pub comment: Option<Vec<Match>>,
     pub comment_is_private: Option<bool>,
@@ -1093,7 +1093,7 @@ impl<'a> QueryBuilder<'a> {
 #[derive(DeserializeFromStr, SerializeDisplay, Debug, PartialEq, Eq, Clone)]
 pub struct Changed {
     fields: Vec<String>,
-    interval: RangeOrValue<TimeDeltaOrStatic>,
+    interval: RangeOrValue<TimeSpanOrPoint>,
 }
 
 impl FromStr for Changed {
@@ -1513,7 +1513,7 @@ impl QueryBuilder<'_> {
         self.advanced_field("resolution", value.op(), value);
     }
 
-    fn created(&mut self, value: &RangeOrValue<TimeDeltaOrStatic>) {
+    fn created(&mut self, value: &RangeOrValue<TimeSpanOrPoint>) {
         match value {
             // static value implies range to the present
             RangeOrValue::Value(value) => {
@@ -1524,7 +1524,7 @@ impl QueryBuilder<'_> {
         }
     }
 
-    fn updated(&mut self, value: &RangeOrValue<TimeDeltaOrStatic>) {
+    fn updated(&mut self, value: &RangeOrValue<TimeSpanOrPoint>) {
         match value {
             // static value implies range to the present
             RangeOrValue::Value(value) => {
@@ -1554,11 +1554,7 @@ impl QueryBuilder<'_> {
         self.advanced_field("bug_file_loc", value.op(), value);
     }
 
-    fn changed<F>(
-        &mut self,
-        field: F,
-        target: &RangeOrValue<TimeDeltaOrStatic>,
-    ) -> crate::Result<()>
+    fn changed<F>(&mut self, field: F, target: &RangeOrValue<TimeSpanOrPoint>) -> crate::Result<()>
     where
         F: AsRef<str>,
     {
@@ -1629,7 +1625,7 @@ impl QueryBuilder<'_> {
                     });
                 }
                 Range::Full(_) => {
-                    let value = TimeDeltaOrStatic::from_str("now").unwrap();
+                    let value = TimeSpanOrPoint::from_str("now").unwrap();
                     self.not(status, |query| {
                         query.advanced_field(field, "changedbefore", value)
                     });
@@ -2319,7 +2315,7 @@ mod tests {
         // valid operator-based ID ranges
         let id_ranges = ["<10", "<=10", "=10", "!=10", ">=10", ">10"];
 
-        // valid TimeDeltaOrStatic values
+        // valid TimeSpanOrPoint values
         let times = vec![
             "2020",
             "2020-02",

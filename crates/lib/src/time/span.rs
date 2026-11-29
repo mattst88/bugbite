@@ -100,26 +100,26 @@ fn parse_span(input: &mut &str) -> ModalResult<Span> {
 
 /// A non-zero relative time interval parsed from shorthand notation (e.g., `"1y"`, `"2m3d"`).
 #[derive(DeserializeFromStr, SerializeDisplay, Debug, Clone)]
-pub struct TimeDelta {
+pub struct TimeSpan {
     /// Original unparsed string representation.
     raw: String,
     /// Parsed time span.
-    delta: Span,
+    span: Span,
 }
 
-impl PartialEq for TimeDelta {
+impl PartialEq for TimeSpan {
     fn eq(&self, other: &Self) -> bool {
-        self.raw == other.raw && self.delta.fieldwise() == other.delta.fieldwise()
+        self.raw == other.raw && self.span.fieldwise() == other.span.fieldwise()
     }
 }
 
-impl Eq for TimeDelta {}
+impl Eq for TimeSpan {}
 
-impl PartialOrd<Timestamp> for TimeDelta {
+impl PartialOrd<Timestamp> for TimeSpan {
     fn partial_cmp(&self, other: &Timestamp) -> Option<Ordering> {
         let ts = Timestamp::now()
             .to_zoned_datetime(TimeZone::UTC)
-            .checked_sub(self.delta())
+            .checked_sub(self.span())
             .ok()?
             .timestamp();
 
@@ -127,40 +127,40 @@ impl PartialOrd<Timestamp> for TimeDelta {
     }
 }
 
-impl PartialEq<Timestamp> for TimeDelta {
+impl PartialEq<Timestamp> for TimeSpan {
     fn eq(&self, _other: &Timestamp) -> bool {
         false
     }
 }
 
-impl TimeDelta {
-    /// Returns the underlying [`Span`] represented by this delta.
-    fn delta(&self) -> Span {
-        self.delta
+impl TimeSpan {
+    /// Returns the underlying time [`Span`].
+    fn span(&self) -> Span {
+        self.span
     }
 }
 
-/// Parses a [`TimeDelta`] from a stream, capturing the matched slice as its raw representation.
-pub(crate) fn parse_time_delta(input: &mut &str) -> ModalResult<TimeDelta> {
-    let (delta, raw) = parse_span.with_taken().parse_next(input)?;
+/// Parses a [`TimeSpan`] from a stream, capturing the matched slice as its raw representation.
+pub(crate) fn parse_time_span(input: &mut &str) -> ModalResult<TimeSpan> {
+    let (span, raw) = parse_span.with_taken().parse_next(input)?;
 
-    Ok(TimeDelta {
+    Ok(TimeSpan {
         raw: raw.to_string(),
-        delta,
+        span,
     })
 }
 
-impl FromStr for TimeDelta {
+impl FromStr for TimeSpan {
     type Err = Error;
 
     fn from_str(s: &str) -> crate::Result<Self> {
-        parse_time_delta
+        parse_time_span
             .parse(s)
             .map_err(|e| Error::InvalidValue(format!("invalid time interval: {s}:\n{e}")))
     }
 }
 
-impl TryFrom<&str> for TimeDelta {
+impl TryFrom<&str> for TimeSpan {
     type Error = Error;
 
     fn try_from(value: &str) -> Result<Self, Self::Error> {
@@ -168,21 +168,21 @@ impl TryFrom<&str> for TimeDelta {
     }
 }
 
-impl fmt::Display for TimeDelta {
+impl fmt::Display for TimeSpan {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         write!(f, "{}", self.raw)
     }
 }
 
-impl AsRef<str> for TimeDelta {
+impl AsRef<str> for TimeSpan {
     fn as_ref(&self) -> &str {
         &self.raw
     }
 }
 
-impl Api for TimeDelta {
+impl Api for TimeSpan {
     fn api(&self) -> String {
-        let dt = Timestamp::now().to_zoned_datetime(TimeZone::UTC) - self.delta();
+        let dt = Timestamp::now().to_zoned_datetime(TimeZone::UTC) - self.span();
         dt.strftime("%Y-%m-%dT%H:%M:%SZ").to_string()
     }
 }
@@ -197,13 +197,13 @@ mod tests {
     fn parse() {
         // invalid
         for s in ["", "1", "2h2"] {
-            let err = TimeDelta::from_str(s).unwrap_err();
+            let err = TimeSpan::from_str(s).unwrap_err();
             assert_err_re!(err, format!("invalid time interval: {s}"));
         }
 
         // invalid unit
         for s in ["1z", "1seconds", "1ms"] {
-            let err = TimeDelta::from_str(s).unwrap_err();
+            let err = TimeSpan::from_str(s).unwrap_err();
             assert_err_re!(err, format!("invalid time interval: {s}"));
         }
 
@@ -211,7 +211,7 @@ mod tests {
         for unit in ["y", "m"] {
             let value = "2147483648";
             let s = format!("{value}{unit}");
-            let err = TimeDelta::from_str(&s).unwrap_err();
+            let err = TimeSpan::from_str(&s).unwrap_err();
             assert_err_re!(err, format!("invalid time interval: {s}"));
         }
 
@@ -219,18 +219,18 @@ mod tests {
         for unit in ["w", "d", "h", "min", "s"] {
             let value = "9223372036854775808";
             let s = format!("{value}{unit}");
-            let err = TimeDelta::from_str(&s).unwrap_err();
+            let err = TimeSpan::from_str(&s).unwrap_err();
             assert_err_re!(err, format!("invalid time interval: {s}"));
         }
 
         // valid
         for s in ["1y", "2m", "3w", "4d", "5h", "10min", "100s"] {
-            let delta: TimeDelta = s.try_into().unwrap();
-            assert_eq!(delta.to_string(), s);
-            assert_eq!(delta.as_ref(), s);
+            let span: TimeSpan = s.try_into().unwrap();
+            assert_eq!(span.to_string(), s);
+            assert_eq!(span.as_ref(), s);
 
             // verify Api trait produces valid RFC3339 values
-            let api = delta.api();
+            let api = span.api();
             assert!(api.parse::<Timestamp>().is_ok());
         }
     }

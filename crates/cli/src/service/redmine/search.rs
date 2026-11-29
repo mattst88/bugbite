@@ -7,7 +7,7 @@ use bugbite::output::render_search;
 use bugbite::query::Order;
 use bugbite::service::redmine::search::*;
 use bugbite::service::redmine::{IssueField, Redmine};
-use bugbite::time::TimeDeltaOrStatic;
+use bugbite::time::TimeSpanOrPoint;
 use bugbite::traits::{Merge, RequestTemplate};
 use clap::Args;
 
@@ -116,15 +116,15 @@ struct AttributeOptions {
 struct TimeOptions {
     /// restrict by creation time
     #[arg(short, long, value_name = "TIME")]
-    created: Option<RangeOrValue<TimeDeltaOrStatic>>,
+    created: Option<RangeOrValue<TimeSpanOrPoint>>,
 
     /// restrict by update time
     #[arg(short, long, value_name = "TIME")]
-    updated: Option<RangeOrValue<TimeDeltaOrStatic>>,
+    updated: Option<RangeOrValue<TimeSpanOrPoint>>,
 
     /// restrict by closed time
     #[arg(short = 'C', long, value_name = "TIME")]
-    closed: Option<RangeOrValue<TimeDeltaOrStatic>>,
+    closed: Option<RangeOrValue<TimeSpanOrPoint>>,
 }
 
 /// Available search parameters.

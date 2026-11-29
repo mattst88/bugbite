@@ -5,7 +5,7 @@ use bugbite::args::MaybeStdinVec;
 use bugbite::output::{COLUMNS, Render};
 use bugbite::service::bugzilla::Bugzilla;
 use bugbite::service::bugzilla::history::*;
-use bugbite::time::TimeDeltaOrStatic;
+use bugbite::time::TimeSpanOrPoint;
 use bugbite::traits::RequestSend;
 use clap::Args;
 
@@ -14,7 +14,7 @@ use clap::Args;
 struct Params {
     /// event occurred at this time or later
     #[arg(short, long, value_name = "TIME")]
-    created: Option<TimeDeltaOrStatic>,
+    created: Option<TimeSpanOrPoint>,
 
     /// user who made change
     #[arg(short = 'R', long, value_name = "USER")]

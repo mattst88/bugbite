@@ -6,7 +6,7 @@ use crate::Error;
 pub use crate::objects::{SetChange, SetChanges};
 use crate::service::bugzilla::Bugzilla;
 use crate::service::bugzilla::objects::Comment;
-use crate::time::TimeDeltaOrStatic;
+use crate::time::TimeSpanOrPoint;
 use crate::traits::{InjectAuth, Merge, ParseResponse, RequestSend, RequestTemplate};
 
 #[derive(Serialize, Debug, Clone, PartialEq)]
@@ -74,7 +74,7 @@ impl Request {
         self
     }
 
-    pub fn created_after(&mut self, interval: TimeDeltaOrStatic) -> &mut Self {
+    pub fn created_after(&mut self, interval: TimeSpanOrPoint) -> &mut Self {
         self.params.created_after = Some(interval);
         self
     }
@@ -163,7 +163,7 @@ impl RequestTemplate for Request {
 #[derive(Deserialize, Serialize, Debug, Default, Clone, PartialEq, Eq)]
 pub struct Parameters {
     pub attachment: Option<bool>,
-    pub created_after: Option<TimeDeltaOrStatic>,
+    pub created_after: Option<TimeSpanOrPoint>,
     pub creator: Option<String>,
     pub tags: Option<Vec<SetChange<String>>>,
 }
