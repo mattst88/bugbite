@@ -11,7 +11,7 @@ use winnow::error::{AddContext, ContextError, ErrMode, StrContext, StrContextVal
 use winnow::prelude::*;
 
 use crate::Error;
-use crate::traits::Api;
+use crate::traits::{Api, Parse};
 
 /// Supported calendar and clock units for relative time intervals.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, EnumString, VariantNames)]
@@ -54,48 +54,22 @@ impl TimeUnit {
     }
 }
 
-/// Parses a single [`TimeUnit`] suffix.
-fn parse_unit(input: &mut &str) -> ModalResult<TimeUnit> {
-    let checkpoint = input.checkpoint();
-    alpha1
-        .try_map(TimeUnit::from_str)
-        .parse_next(input)
-        .map_err(|err: ErrMode<ContextError>| {
-            TimeUnit::VARIANTS.iter().fold(err, |acc, &suffix| {
-                acc.add_context(
-                    input,
-                    &checkpoint,
-                    StrContext::Expected(StrContextValue::StringLiteral(suffix)),
-                )
+impl Parse for TimeUnit {
+    fn parse(input: &mut &str) -> ModalResult<Self> {
+        let checkpoint = input.checkpoint();
+        alpha1
+            .try_map(Self::from_str)
+            .parse_next(input)
+            .map_err(|err: ErrMode<ContextError>| {
+                Self::VARIANTS.iter().fold(err, |acc, &suffix| {
+                    acc.add_context(
+                        input,
+                        &checkpoint,
+                        StrContext::Expected(StrContextValue::StringLiteral(suffix)),
+                    )
+                })
             })
-        })
-}
-
-/// Parses a non-negative integer magnitude for a time unit.
-fn parse_value(input: &mut &str) -> ModalResult<i64> {
-    digit1
-        .try_map(str::parse::<i64>)
-        .context(StrContext::Expected(StrContextValue::Description(
-            "integer time value",
-        )))
-        .parse_next(input)
-}
-
-/// Parses one or more `<value><unit>` pairs into a non-zero [`Span`].
-fn parse_span(input: &mut &str) -> ModalResult<Span> {
-    let span: Span = repeat(1.., (parse_value, parse_unit))
-        .try_fold(Span::new, |acc, (val, unit)| unit.apply(acc, val))
-        .parse_next(input)?;
-
-    if span.is_zero() {
-        return fail
-            .context(StrContext::Expected(StrContextValue::Description(
-                "non-zero time interval",
-            )))
-            .parse_next(input);
     }
-
-    Ok(span)
 }
 
 /// A non-zero relative time interval parsed from shorthand notation (e.g., `"1y"`, `"2m3d"`).
@@ -138,24 +112,51 @@ impl TimeSpan {
     fn span(&self) -> Span {
         self.span
     }
+
+    /// Parses a non-negative integer magnitude for a time unit.
+    fn parse_value(input: &mut &str) -> ModalResult<i64> {
+        digit1
+            .try_map(str::parse::<i64>)
+            .context(StrContext::Expected(StrContextValue::Description(
+                "integer time value",
+            )))
+            .parse_next(input)
+    }
+
+    /// Parses one or more `<value><unit>` pairs into a non-zero [`Span`].
+    fn parse_span(input: &mut &str) -> ModalResult<Span> {
+        let span: Span = repeat(1.., (Self::parse_value, TimeUnit::parse))
+            .try_fold(Span::new, |acc, (val, unit)| unit.apply(acc, val))
+            .parse_next(input)?;
+
+        if span.is_zero() {
+            return fail
+                .context(StrContext::Expected(StrContextValue::Description(
+                    "non-zero time interval",
+                )))
+                .parse_next(input);
+        }
+
+        Ok(span)
+    }
 }
 
-/// Parses a [`TimeSpan`] from a stream, capturing the matched slice as its raw representation.
-pub(crate) fn parse_time_span(input: &mut &str) -> ModalResult<TimeSpan> {
-    let (span, raw) = parse_span.with_taken().parse_next(input)?;
+impl Parse for TimeSpan {
+    fn parse(input: &mut &str) -> ModalResult<Self> {
+        let (span, raw) = Self::parse_span.with_taken().parse_next(input)?;
 
-    Ok(TimeSpan {
-        raw: raw.to_string(),
-        span,
-    })
+        Ok(Self {
+            raw: raw.to_string(),
+            span,
+        })
+    }
 }
 
 impl FromStr for TimeSpan {
     type Err = Error;
 
     fn from_str(s: &str) -> crate::Result<Self> {
-        parse_time_span
-            .parse(s)
+        Self::parse_str(s)
             .map_err(|e| Error::InvalidValue(format!("invalid time interval: {s}:\n{e}")))
     }
 }

@@ -9,14 +9,12 @@ use winnow::error::{StrContext, StrContextValue};
 use winnow::prelude::*;
 
 use crate::Error;
-use crate::traits::Api;
+use crate::traits::{Api, Parse};
 
 mod span;
 pub use span::TimeSpan;
-use span::parse_time_span;
 mod point;
 pub use point::TimePoint;
-use point::parse_time_point;
 
 /// Either a time span [`TimeSpan`] (e.g., `"1y"`, `"2m"`) or a point [`TimePoint`] (e.g. `"2020-08-09"`).
 #[derive(DeserializeFromStr, SerializeDisplay, Debug, Clone, PartialEq, Eq)]
@@ -57,24 +55,24 @@ impl PartialEq<TimeSpanOrPoint> for Timestamp {
     }
 }
 
-/// Parses a [`TimeSpanOrPoint`] from a stream, trying relative time spans before points.
-pub(crate) fn parse_time_span_or_point(input: &mut &str) -> ModalResult<TimeSpanOrPoint> {
-    alt((
-        parse_time_span.map(TimeSpanOrPoint::Span),
-        parse_time_point.map(TimeSpanOrPoint::Point),
-    ))
-    .context(StrContext::Expected(StrContextValue::Description(
-        "relative time span (e.g. 1y or 2m) or point (e.g. 2024-01-01)",
-    )))
-    .parse_next(input)
+impl Parse for TimeSpanOrPoint {
+    fn parse(input: &mut &str) -> ModalResult<Self> {
+        alt((
+            TimeSpan::parse.map(TimeSpanOrPoint::Span),
+            TimePoint::parse.map(TimeSpanOrPoint::Point),
+        ))
+        .context(StrContext::Expected(StrContextValue::Description(
+            "relative time span (e.g. 1y or 2m) or point (e.g. 2024-01-01)",
+        )))
+        .parse_next(input)
+    }
 }
 
 impl FromStr for TimeSpanOrPoint {
     type Err = Error;
 
     fn from_str(s: &str) -> crate::Result<Self> {
-        parse_time_span_or_point
-            .parse(s)
+        Self::parse_str(s)
             .map_err(|e| Error::InvalidValue(format!("invalid time value: {s}:\n{e}")))
     }
 }

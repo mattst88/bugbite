@@ -10,7 +10,7 @@ use winnow::prelude::*;
 use winnow::token::take_while;
 
 use crate::Error;
-use crate::traits::Api;
+use crate::traits::{Api, Parse};
 
 #[derive(DeserializeFromStr, SerializeDisplay, Debug, Clone, PartialEq, Eq)]
 pub struct TimePoint {
@@ -30,71 +30,76 @@ impl PartialEq<Timestamp> for TimePoint {
     }
 }
 
-/// Parses a 4-digit calendar year (`YYYY`).
-fn parse_year(input: &mut &str) -> ModalResult<i16> {
-    take_while(4..=4, |c: char| c.is_ascii_digit())
-        .try_map(str::parse::<i16>)
-        .context(StrContext::Expected(StrContextValue::Description(
-            "4-digit year (YYYY)",
-        )))
-        .parse_next(input)
+impl TimePoint {
+    /// Parses a 4-digit calendar year (`YYYY`).
+    fn parse_year(input: &mut &str) -> ModalResult<i16> {
+        take_while(4..=4, |c: char| c.is_ascii_digit())
+            .try_map(str::parse::<i16>)
+            .context(StrContext::Expected(StrContextValue::Description(
+                "4-digit year (YYYY)",
+            )))
+            .parse_next(input)
+    }
+
+    /// Parses a 2-digit month (`MM`) or day (`DD`) component.
+    fn parse_two_digits(input: &mut &str) -> ModalResult<i8> {
+        take_while(2..=2, |c: char| c.is_ascii_digit())
+            .try_map(str::parse::<i8>)
+            .parse_next(input)
+    }
+
+    /// Parses a shorthand date (`YYYY`, `YYYY-MM`, or `YYYY-MM-DD`) into a [`Timestamp`].
+    fn parse_partial_date(input: &mut &str) -> ModalResult<Timestamp> {
+        let year = Self::parse_year.parse_next(input)?;
+        let (month, day) = opt(preceded(
+            '-',
+            (
+                Self::parse_two_digits,
+                opt(preceded('-', Self::parse_two_digits)),
+            ),
+        ))
+        .parse_next(input)?
+        .map_or((1, 1), |(m, d)| (m, d.unwrap_or(1)));
+
+        Date::new(year, month, day)
+            .and_then(|date| Offset::UTC.to_timestamp(date.at(0, 0, 0, 0)))
+            .map_err(|_| winnow::error::ErrMode::Backtrack(winnow::error::ContextError::new()))
+    }
+
+    /// Parses a full RFC 3339 timestamp token (e.g., `"2024-03-13T14:02:53Z"`).
+    fn parse_rfc3339_timestamp(input: &mut &str) -> ModalResult<Timestamp> {
+        // Consume up to whitespace or query delimiter so this works inside search grammars too.
+        take_while(1.., |c: char| !c.is_whitespace())
+            .try_map(Timestamp::from_str)
+            .context(StrContext::Expected(StrContextValue::Description(
+                "RFC 3339 timestamp",
+            )))
+            .parse_next(input)
+    }
 }
 
-/// Parses a 2-digit month (`MM`) or day (`DD`) component.
-fn parse_two_digits(input: &mut &str) -> ModalResult<i8> {
-    take_while(2..=2, |c: char| c.is_ascii_digit())
-        .try_map(str::parse::<i8>)
-        .parse_next(input)
-}
+impl Parse for TimePoint {
+    fn parse(input: &mut &str) -> ModalResult<TimePoint> {
+        let (value, raw) = alt((
+            "now".map(|_| Timestamp::now()),
+            Self::parse_rfc3339_timestamp,
+            Self::parse_partial_date,
+        ))
+        .with_taken()
+        .parse_next(input)?;
 
-/// Parses a shorthand date (`YYYY`, `YYYY-MM`, or `YYYY-MM-DD`) into a [`Timestamp`].
-fn parse_partial_date(input: &mut &str) -> ModalResult<Timestamp> {
-    let year = parse_year.parse_next(input)?;
-    let (month, day) = opt(preceded(
-        '-',
-        (parse_two_digits, opt(preceded('-', parse_two_digits))),
-    ))
-    .parse_next(input)?
-    .map_or((1, 1), |(m, d)| (m, d.unwrap_or(1)));
-
-    Date::new(year, month, day)
-        .and_then(|date| Offset::UTC.to_timestamp(date.at(0, 0, 0, 0)))
-        .map_err(|_| winnow::error::ErrMode::Backtrack(winnow::error::ContextError::new()))
-}
-
-/// Parses a full RFC 3339 timestamp token (e.g., `"2024-03-13T14:02:53Z"`).
-fn parse_rfc3339_timestamp(input: &mut &str) -> ModalResult<Timestamp> {
-    // Consume up to whitespace or query delimiter so this works inside search grammars too.
-    take_while(1.., |c: char| !c.is_whitespace())
-        .try_map(Timestamp::from_str)
-        .context(StrContext::Expected(StrContextValue::Description(
-            "RFC 3339 timestamp",
-        )))
-        .parse_next(input)
-}
-
-/// Parses a [`TimePoint`] value (`"now"`, RFC 3339 timestamp, or `YYYY[-MM[-DD]]`).
-pub(crate) fn parse_time_point(input: &mut &str) -> ModalResult<TimePoint> {
-    let (value, raw) = alt((
-        "now".map(|_| Timestamp::now()),
-        parse_rfc3339_timestamp,
-        parse_partial_date,
-    ))
-    .with_taken()
-    .parse_next(input)?;
-
-    Ok(TimePoint {
-        raw: raw.to_string(),
-        value,
-    })
+        Ok(Self {
+            raw: raw.to_string(),
+            value,
+        })
+    }
 }
 
 impl FromStr for TimePoint {
     type Err = Error;
 
     fn from_str(s: &str) -> crate::Result<Self> {
-        parse_time_point
-            .parse(s)
+        Self::parse_str(s)
             .map_err(|e| Error::InvalidValue(format!("invalid time point: {s}:\n{e}")))
     }
 }

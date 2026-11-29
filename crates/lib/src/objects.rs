@@ -12,7 +12,7 @@ use winnow::prelude::*;
 use winnow::token::{rest, take_until};
 
 use crate::Error;
-use crate::traits::Contains;
+use crate::traits::{Contains, Parse};
 
 /// Raw binary data encoded as Base64.
 #[derive(DeserializeFromStr, SerializeDisplay, Default, Debug, PartialEq, Eq, Hash)]
@@ -89,6 +89,33 @@ impl Op {
     }
 }
 
+impl Parse for Op {
+    fn parse(input: &mut &str) -> ModalResult<Self> {
+        // Save the starting stream position so any error caret points to the beginning of the token.
+        let checkpoint = input.checkpoint();
+
+        // Try matching each operator symbol in declaration order (longest symbols first).
+        for op in Self::iter() {
+            let symbol: &'static str = op.into();
+            if let Some(rest) = input.strip_prefix(symbol) {
+                // Advance the stream past the matched operator and return the corresponding variant.
+                *input = rest;
+                return Ok(op);
+            }
+        }
+
+        // No operator matched: build a backtracking error listing every valid operator symbol.
+        let err = ErrMode::Backtrack(ContextError::new());
+        Err(Self::iter().fold(err, |acc, op| {
+            acc.add_context(
+                input,
+                &checkpoint,
+                StrContext::Expected(StrContextValue::StringLiteral(op.into())),
+            )
+        }))
+    }
+}
+
 /// A single value, comparison operator filter, or range interval.
 #[derive(DeserializeFromStr, SerializeDisplay, Debug, PartialEq, Eq, Clone)]
 pub enum RangeOrValue<T: Eq> {
@@ -100,7 +127,10 @@ pub enum RangeOrValue<T: Eq> {
     Value(T),
 }
 
-impl<T: Eq> RangeOrValue<T> {
+impl<T> RangeOrValue<T>
+where
+    T: FromStr + Eq,
+{
     /// Returns `true` if `item` is contained within the range.
     pub fn matches<V>(&self, item: &V) -> bool
     where
@@ -114,32 +144,30 @@ impl<T: Eq> RangeOrValue<T> {
             Self::Range(value) => value.matches(item),
         }
     }
+
+    /// Parses an exact [`RangeOrValue::Value`].
+    fn parse_value(input: &mut &str) -> ModalResult<T> {
+        let val = rest.verify(|v: &str| !v.is_empty()).parse_next(input)?;
+        val.parse::<T>()
+            .map_err(|_| ErrMode::Backtrack(ContextError::new()))
+    }
 }
 
-/// Parses an exact [`RangeOrValue::Value`].
-fn parse_value<T>(input: &mut &str) -> ModalResult<T>
-where
-    T: FromStr,
-{
-    let val = rest.verify(|v: &&str| !v.is_empty()).parse_next(input)?;
-    val.parse::<T>()
-        .map_err(|_| ErrMode::Backtrack(ContextError::new()))
-}
-
-/// Parses a [`RangeOrValue`] from a stream, trying [`RangeOp`] and [`Range`] before a plain [`RangeOrValue::Value`].
-pub(crate) fn parse_range_or_value<T>(input: &mut &str) -> ModalResult<RangeOrValue<T>>
+impl<T> Parse for RangeOrValue<T>
 where
     T: FromStr + Eq,
 {
-    alt((
-        parse_range_op.map(RangeOrValue::RangeOp),
-        parse_range.map(RangeOrValue::Range),
-        parse_value.map(RangeOrValue::Value),
-    ))
-    .context(StrContext::Expected(StrContextValue::Description(
-        "range operator (e.g., <=1), or range (e.g., 1..5), or value",
-    )))
-    .parse_next(input)
+    fn parse(input: &mut &str) -> ModalResult<Self> {
+        alt((
+            RangeOp::parse.map(Self::RangeOp),
+            Range::parse.map(Self::Range),
+            Self::parse_value.map(Self::Value),
+        ))
+        .context(StrContext::Expected(StrContextValue::Description(
+            "range operator (e.g., <=1), or range (e.g., 1..5), or value",
+        )))
+        .parse_next(input)
+    }
 }
 
 impl<T> FromStr for RangeOrValue<T>
@@ -149,8 +177,7 @@ where
     type Err = Error;
 
     fn from_str(s: &str) -> crate::Result<Self> {
-        parse_range_or_value
-            .parse(s)
+        Self::parse_str(s)
             .map_err(|e| Error::InvalidValue(format!("invalid range or value: {s}:\n{e}")))
     }
 }
@@ -260,43 +287,18 @@ impl<T: Eq> RangeOp<T> {
     }
 }
 
-/// Parses an [`Op`] prefix (e.g., `<=`, `>=`, `!=`, `<`, `>`, `=`).
-fn parse_op(input: &mut &str) -> ModalResult<Op> {
-    // Save the starting stream position so any error caret points to the beginning of the token.
-    let checkpoint = input.checkpoint();
-
-    // Try matching each operator symbol in declaration order (longest symbols first).
-    for op in Op::iter() {
-        let symbol: &'static str = op.into();
-        if let Some(rest) = input.strip_prefix(symbol) {
-            // Advance the stream past the matched operator and return the corresponding variant.
-            *input = rest;
-            return Ok(op);
-        }
-    }
-
-    // No operator matched: build a backtracking error listing every valid operator symbol.
-    let err = ErrMode::Backtrack(ContextError::new());
-    Err(Op::iter().fold(err, |acc, op| {
-        acc.add_context(
-            input,
-            &checkpoint,
-            StrContext::Expected(StrContextValue::StringLiteral(op.into())),
-        )
-    }))
-}
-
-/// Parses a [`RangeOp`] value.
-fn parse_range_op<T>(input: &mut &str) -> ModalResult<RangeOp<T>>
+impl<T> Parse for RangeOp<T>
 where
     T: FromStr + Eq,
 {
-    let op = parse_op.parse_next(input)?;
-    let val = rest.verify(|v: &&str| !v.is_empty()).parse_next(input)?;
-    let value = val
-        .parse::<T>()
-        .map_err(|_| ErrMode::Backtrack(ContextError::new()))?;
-    Ok(op.with_value(value))
+    fn parse(input: &mut &str) -> ModalResult<Self> {
+        let op = Op::parse.parse_next(input)?;
+        let val = rest.verify(|v: &str| !v.is_empty()).parse_next(input)?;
+        let value = val
+            .parse::<T>()
+            .map_err(|_| ErrMode::Backtrack(ContextError::new()))?;
+        Ok(op.with_value(value))
+    }
 }
 
 impl<T> FromStr for RangeOp<T>
@@ -306,9 +308,7 @@ where
     type Err = Error;
 
     fn from_str(s: &str) -> crate::Result<Self> {
-        parse_range_op
-            .parse(s)
-            .map_err(|e| Error::InvalidValue(format!("invalid range op: {s}:\n{e}")))
+        Self::parse_str(s).map_err(|e| Error::InvalidValue(format!("invalid range op: {s}:\n{e}")))
     }
 }
 
@@ -337,7 +337,10 @@ pub enum Range<T: Eq> {
     Full(std::ops::RangeFull),
 }
 
-impl<T: Eq> Range<T> {
+impl<T> Range<T>
+where
+    T: FromStr + Eq,
+{
     /// Returns `true` if `item` is contained within the range.
     pub fn matches<V>(&self, item: &V) -> bool
     where
@@ -354,61 +357,62 @@ impl<T: Eq> Range<T> {
             Self::Full(r) => r.contains(item),
         }
     }
-}
 
-/// Parses an optional range bound slice.
-fn parse_bound<T: FromStr>(raw: &str) -> Result<Option<T>, ErrMode<ContextError>> {
-    if raw.is_empty() {
-        Ok(None)
-    } else {
-        raw.parse::<T>()
-            .map(Some)
-            .map_err(|_| ErrMode::Backtrack(ContextError::new()))
+    /// Parses an optional range bound slice.
+    fn parse_bound(raw: &str) -> Result<Option<T>, ErrMode<ContextError>> {
+        if raw.is_empty() {
+            Ok(None)
+        } else {
+            raw.parse::<T>()
+                .map(Some)
+                .map_err(|_| ErrMode::Backtrack(ContextError::new()))
+        }
     }
 }
 
-/// Parses a [`Range`] from a stream by splitting around `..` or `..=`.
-pub(crate) fn parse_range<T>(input: &mut &str) -> ModalResult<Range<T>>
+impl<T> Parse for Range<T>
 where
     T: FromStr + Eq,
 {
-    let checkpoint = input.checkpoint();
+    fn parse(input: &mut &str) -> ModalResult<Self> {
+        let checkpoint = input.checkpoint();
 
-    // Consume everything before `..` as the optional start bound.
-    let start_str = take_until(0.., "..")
-        .context(StrContext::Expected(StrContextValue::StringLiteral("..")))
-        .parse_next(input)?;
+        // Consume everything before `..` as the optional start bound.
+        let start_str = take_until(0.., "..")
+            .context(StrContext::Expected(StrContextValue::StringLiteral("..")))
+            .parse_next(input)?;
 
-    // Consume `..` and check for an optional `=` (inclusive upper bound).
-    "..".parse_next(input)?;
-    let inclusive = opt('=').parse_next(input)?.is_some();
+        // Consume `..` and check for an optional `=` (inclusive upper bound).
+        "..".parse_next(input)?;
+        let inclusive = opt('=').parse_next(input)?.is_some();
 
-    // Consume the remaining input as the optional end bound.
-    let end_str = rest.parse_next(input)?;
+        // Consume the remaining input as the optional end bound.
+        let end_str = rest.parse_next(input)?;
 
-    // Parse start and end bounds if they exist.
-    let start = parse_bound::<T>(start_str)?;
-    let end = parse_bound::<T>(end_str)?;
+        // Parse start and end bounds if they exist.
+        let start = Self::parse_bound(start_str)?;
+        let end = Self::parse_bound(end_str)?;
 
-    match (start, inclusive, end) {
-        (Some(start), false, Some(finish)) => {
-            if start != finish {
-                Ok(Range::Range(start..finish))
-            } else {
-                Err(ErrMode::Backtrack(ContextError::new()).add_context(
-                    input,
-                    &checkpoint,
-                    StrContext::Expected(StrContextValue::Description("non-empty range")),
-                ))
+        match (start, inclusive, end) {
+            (Some(start), false, Some(finish)) => {
+                if start != finish {
+                    Ok(Self::Range(start..finish))
+                } else {
+                    Err(ErrMode::Backtrack(ContextError::new()).add_context(
+                        input,
+                        &checkpoint,
+                        StrContext::Expected(StrContextValue::Description("non-empty range")),
+                    ))
+                }
             }
+            (Some(start), true, Some(finish)) => Ok(Self::Inclusive(start..=finish)),
+            (None, false, Some(finish)) => Ok(Self::To(..finish)),
+            (None, true, Some(finish)) => Ok(Self::ToInclusive(..=finish)),
+            (Some(start), false, None) => Ok(Self::From(start..)),
+            (None, false, None) => Ok(Self::Full(..)),
+            // `start..=` and `..=` without an end bound are invalid range syntax.
+            (_, true, None) => Err(ErrMode::Backtrack(ContextError::new())),
         }
-        (Some(start), true, Some(finish)) => Ok(Range::Inclusive(start..=finish)),
-        (None, false, Some(finish)) => Ok(Range::To(..finish)),
-        (None, true, Some(finish)) => Ok(Range::ToInclusive(..=finish)),
-        (Some(start), false, None) => Ok(Range::From(start..)),
-        (None, false, None) => Ok(Range::Full(..)),
-        // `start..=` and `..=` without an end bound are invalid range syntax.
-        (_, true, None) => Err(ErrMode::Backtrack(ContextError::new())),
     }
 }
 
@@ -419,9 +423,7 @@ where
     type Err = Error;
 
     fn from_str(s: &str) -> crate::Result<Self> {
-        parse_range
-            .parse(s)
-            .map_err(|e| Error::InvalidValue(format!("invalid range: {s}:\n{e}")))
+        Self::parse_str(s).map_err(|e| Error::InvalidValue(format!("invalid range: {s}:\n{e}")))
     }
 }
 
@@ -463,27 +465,28 @@ pub enum SetChange<T> {
     Set(T),
 }
 
-/// Parses a [`SetChange`] from a stream by matching an optional `+` or `-` prefix.
-pub(crate) fn parse_set_change<T>(input: &mut &str) -> ModalResult<SetChange<T>>
+impl<T> Parse for SetChange<T>
 where
     T: FromStr,
 {
-    let prefix = opt(alt(('+', '-')))
-        .context(StrContext::Expected(StrContextValue::Description(
-            "optional '+' or '-' prefix",
-        )))
-        .parse_next(input)?;
+    fn parse(input: &mut &str) -> ModalResult<Self> {
+        let prefix = opt(alt(('+', '-')))
+            .context(StrContext::Expected(StrContextValue::Description(
+                "optional '+' or '-' prefix",
+            )))
+            .parse_next(input)?;
 
-    let value = rest
-        .parse_next(input)?
-        .parse::<T>()
-        .map_err(|_| ErrMode::Backtrack(ContextError::new()))?;
+        let value = rest
+            .parse_next(input)?
+            .parse::<T>()
+            .map_err(|_| ErrMode::Backtrack(ContextError::new()))?;
 
-    match prefix {
-        Some('+') => Ok(SetChange::Add(value)),
-        Some('-') => Ok(SetChange::Remove(value)),
-        None => Ok(SetChange::Set(value)),
-        Some(_) => unreachable!(),
+        match prefix {
+            Some('+') => Ok(Self::Add(value)),
+            Some('-') => Ok(Self::Remove(value)),
+            None => Ok(Self::Set(value)),
+            Some(_) => unreachable!(),
+        }
     }
 }
 
@@ -491,8 +494,7 @@ impl<T: FromStr> FromStr for SetChange<T> {
     type Err = Error;
 
     fn from_str(s: &str) -> crate::Result<Self> {
-        parse_set_change
-            .parse(s)
+        Self::parse_str(s)
             .map_err(|e| Error::InvalidValue(format!("failed parsing change: {s}:\n{e}")))
     }
 }

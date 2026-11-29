@@ -10,6 +10,8 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use tracing::{Level, debug, enabled, trace};
 use url::Url;
+use winnow::error::{ContextError, ParseError};
+use winnow::prelude::*;
 
 use crate::Error;
 use crate::service::ServiceKind;
@@ -57,6 +59,17 @@ pub trait Merge<T = Self, Output = ()> {
 impl<T> Merge<Option<T>, Option<T>> for Option<T> {
     fn merge(&mut self, other: Option<T>) -> Option<T> {
         other.or_else(|| self.take())
+    }
+}
+
+/// Trait for types that can be parsed from a `winnow` character stream.
+pub(crate) trait Parse: Sized {
+    /// Parses `Self` from the front of `input`, advancing the stream cursor.
+    fn parse(input: &mut &str) -> ModalResult<Self>;
+
+    /// Parses `Self` from a complete string slice, requiring full consumption.
+    fn parse_str(s: &str) -> Result<Self, ParseError<&str, ContextError>> {
+        Self::parse.parse(s)
     }
 }
 
