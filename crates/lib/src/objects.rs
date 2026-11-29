@@ -1,12 +1,14 @@
 use std::fmt;
 use std::ops::RangeBounds;
 use std::str::FromStr;
-use std::sync::LazyLock;
 
 use base64::prelude::*;
-use regex::Regex;
 use serde::Serialize;
 use serde_with::{DeserializeFromStr, SerializeDisplay, skip_serializing_none};
+use strum::{Display, EnumIter, EnumString, IntoEnumIterator, IntoStaticStr};
+use winnow::error::{AddContext, ContextError, ErrMode, StrContext, StrContextValue};
+use winnow::prelude::*;
+use winnow::token::rest;
 
 use crate::Error;
 use crate::traits::Contains;
@@ -54,6 +56,37 @@ macro_rules! stringify {
     };
 }
 pub(crate) use stringify;
+
+/// Comparison operator symbols (ordered longest-first for prefix matching).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, EnumString, Display, EnumIter, IntoStaticStr)]
+pub enum Op {
+    #[strum(serialize = "<=")]
+    LessOrEqual,
+    #[strum(serialize = ">=")]
+    GreaterOrEqual,
+    #[strum(serialize = "!=")]
+    NotEqual,
+    #[strum(serialize = "<")]
+    Less,
+    #[strum(serialize = ">")]
+    Greater,
+    #[strum(serialize = "=")]
+    Equal,
+}
+
+impl Op {
+    /// Wraps `value` in the corresponding [`RangeOp`] variant.
+    pub fn with_value<T: Eq>(self, value: T) -> RangeOp<T> {
+        match self {
+            Self::Less => RangeOp::Less(value),
+            Self::LessOrEqual => RangeOp::LessOrEqual(value),
+            Self::Equal => RangeOp::Equal(value),
+            Self::NotEqual => RangeOp::NotEqual(value),
+            Self::GreaterOrEqual => RangeOp::GreaterOrEqual(value),
+            Self::Greater => RangeOp::Greater(value),
+        }
+    }
+}
 
 #[derive(DeserializeFromStr, SerializeDisplay, Debug, PartialEq, Eq, Clone)]
 pub enum RangeOrValue<T: Eq> {
@@ -155,20 +188,36 @@ impl<T: Eq> From<std::ops::RangeFull> for RangeOrValue<T> {
     }
 }
 
-static RANGE_OP_RE: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"^(?<op>[<>]=?|!?=)(?<value>.+)$").unwrap());
-
 #[derive(DeserializeFromStr, SerializeDisplay, Debug, PartialEq, Eq, Clone)]
 pub enum RangeOp<T: Eq> {
+    /// Strictly less than (`<value`).
     Less(T),
+    /// Less than or equal to (`<=value`).
     LessOrEqual(T),
+    /// Equal to (`=value`).
     Equal(T),
+    /// Not equal to (`!=value`).
     NotEqual(T),
+    /// Greater than or equal to (`>=value`).
     GreaterOrEqual(T),
+    /// Strictly greater than (`>value`).
     Greater(T),
 }
 
 impl<T: Eq> RangeOp<T> {
+    /// Returns the comparison operator and inner value.
+    fn as_parts(&self) -> (Op, &T) {
+        match self {
+            Self::Less(v) => (Op::Less, v),
+            Self::LessOrEqual(v) => (Op::LessOrEqual, v),
+            Self::Equal(v) => (Op::Equal, v),
+            Self::NotEqual(v) => (Op::NotEqual, v),
+            Self::GreaterOrEqual(v) => (Op::GreaterOrEqual, v),
+            Self::Greater(v) => (Op::Greater, v),
+        }
+    }
+
+    /// Returns `true` if `item` is contained within the range.
     pub fn matches<V>(&self, item: &V) -> bool
     where
         T: PartialEq<V>,
@@ -186,45 +235,62 @@ impl<T: Eq> RangeOp<T> {
     }
 }
 
+/// Parses an [`Op`] prefix (e.g., `<=`, `>=`, `!=`, `<`, `>`, `=`).
+fn parse_op(input: &mut &str) -> ModalResult<Op> {
+    // Save the starting stream position so any error caret points to the beginning of the token.
+    let checkpoint = input.checkpoint();
+
+    // Try matching each operator symbol in declaration order (longest symbols first).
+    for op in Op::iter() {
+        let symbol: &'static str = op.into();
+        if let Some(rest) = input.strip_prefix(symbol) {
+            // Advance the stream past the matched operator and return the corresponding variant.
+            *input = rest;
+            return Ok(op);
+        }
+    }
+
+    // No operator matched: build a backtracking error listing every valid operator symbol.
+    let err = ErrMode::Backtrack(ContextError::new());
+    Err(Op::iter().fold(err, |acc, op| {
+        acc.add_context(
+            input,
+            &checkpoint,
+            StrContext::Expected(StrContextValue::StringLiteral(op.into())),
+        )
+    }))
+}
+
+/// Parses a [`RangeOp`] value.
+fn parse_range_op<T>(input: &mut &str) -> ModalResult<RangeOp<T>>
+where
+    T: FromStr + Eq,
+{
+    let op = parse_op.parse_next(input)?;
+    let val = rest.verify(|v: &&str| !v.is_empty()).parse_next(input)?;
+    let value = val
+        .parse::<T>()
+        .map_err(|_| ErrMode::Backtrack(ContextError::new()))?;
+    Ok(op.with_value(value))
+}
+
 impl<T> FromStr for RangeOp<T>
 where
     T: FromStr + Eq,
-    T::Err: std::fmt::Display + std::fmt::Debug,
 {
     type Err = Error;
 
-    fn from_str(s: &str) -> Result<Self, Self::Err> {
-        if let Some(caps) = RANGE_OP_RE.captures(s) {
-            let op = caps.name("op").map_or("", |m| m.as_str());
-            let value = caps.name("value").map_or("", |m| m.as_str());
-            let value = value
-                .parse()
-                .map_err(|e| Error::InvalidValue(format!("invalid range value: {value}: {e}")))?;
-            match op {
-                "<" => Ok(Self::Less(value)),
-                "<=" => Ok(Self::LessOrEqual(value)),
-                "=" => Ok(Self::Equal(value)),
-                "!=" => Ok(Self::NotEqual(value)),
-                ">=" => Ok(Self::GreaterOrEqual(value)),
-                ">" => Ok(Self::Greater(value)),
-                _ => panic!("invalid RangeOp regex"),
-            }
-        } else {
-            Err(Error::InvalidValue(format!("invalid range op: {s}")))
-        }
+    fn from_str(s: &str) -> crate::Result<Self> {
+        parse_range_op
+            .parse(s)
+            .map_err(|e| Error::InvalidValue(format!("invalid range op: {s}:\n{e}")))
     }
 }
 
 impl<T: fmt::Display + Eq> fmt::Display for RangeOp<T> {
-    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        match self {
-            Self::Less(value) => write!(f, "<{value}"),
-            Self::LessOrEqual(value) => write!(f, "<={value}"),
-            Self::Equal(value) => write!(f, "={value}"),
-            Self::NotEqual(value) => write!(f, "!={value}"),
-            Self::GreaterOrEqual(value) => write!(f, ">={value}"),
-            Self::Greater(value) => write!(f, ">{value}"),
-        }
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let (op, value) = self.as_parts();
+        write!(f, "{op}{value}")
     }
 }
 
