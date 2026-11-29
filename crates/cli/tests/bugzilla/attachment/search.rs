@@ -56,10 +56,10 @@ async fn filters() -> anyhow::Result<()> {
             .success();
     }
 
-    // delay at least a second so updated attachment uses a different timestamp
-    thread::sleep(Duration::from_secs(1));
     // get current time rounded to seconds
     let updated = Timestamp::now().round(Unit::Second)?.to_string();
+    // delay at least a second so updated attachment uses a different timestamp
+    thread::sleep(Duration::from_secs(1));
 
     // update attachment
     let uuid = Uuid::new_v4();
