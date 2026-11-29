@@ -3,9 +3,9 @@ use bugbite::service::bugzilla;
 use bugbite::traits::RequestSend;
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
+use pyo3_async_runtimes::tokio::future_into_py;
 
 use crate::traits::ToStr;
-use crate::utils::tokio;
 
 mod objects;
 use objects::*;
@@ -30,32 +30,34 @@ impl Bugzilla {
         Ok(Self(service))
     }
 
-    fn comment_get(&self, ids: Vec<String>) -> PyResult<Vec<Vec<Comment>>> {
-        tokio().block_on(async {
-            let comments = self.0.comment_get(ids).send().await?;
+    fn comment_get<'py>(&self, py: Python<'py>, ids: Vec<String>) -> PyResult<Bound<'py, PyAny>> {
+        let service = self.0.clone();
+        future_into_py(py, async move {
+            let comments = service.comment_get(ids).send().await?;
             Ok(comments
                 .into_iter()
                 .map(|x| x.into_iter().map(Into::into).collect())
-                .collect())
+                .collect::<Vec<Vec<Comment>>>())
         })
     }
 
     #[pyo3(signature = (ids, *, comments=None, history=None))]
-    fn get(
+    fn get<'py>(
         &self,
+        py: Python<'py>,
         ids: Vec<String>,
         comments: Option<bool>,
         history: Option<bool>,
-    ) -> PyResult<Vec<Bug>> {
-        tokio().block_on(async {
-            let bugs = self
-                .0
+    ) -> PyResult<Bound<'py, PyAny>> {
+        let service = self.0.clone();
+        future_into_py(py, async move {
+            let bugs = service
                 .get(ids)
                 .comments(comments.unwrap_or_default())
                 .history(history.unwrap_or_default())
                 .send()
                 .await?;
-            Ok(bugs.into_iter().map(Into::into).collect())
+            Ok(bugs.into_iter().map(Into::into).collect::<Vec<Bug>>())
         })
     }
 
@@ -86,8 +88,9 @@ impl Bugzilla {
         Ok(req)
     }
 
-    fn version(&self) -> PyResult<String> {
-        tokio().block_on(async { Ok(self.0.version().send().await?) })
+    fn version<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
+        let service = self.0.clone();
+        future_into_py(py, async move { Ok(service.version().send().await?) })
     }
 }
 
