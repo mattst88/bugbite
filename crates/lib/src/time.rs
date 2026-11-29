@@ -38,7 +38,7 @@ impl PartialOrd<Timestamp> for TimeSpanOrPoint {
 
 impl PartialOrd<TimeSpanOrPoint> for Timestamp {
     fn partial_cmp(&self, other: &TimeSpanOrPoint) -> Option<Ordering> {
-        other.partial_cmp(self)
+        other.partial_cmp(self).map(Ordering::reverse)
     }
 }
 
