@@ -72,3 +72,42 @@ impl<T: fmt::Display> fmt::Display for ExistsOrValues<T> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parse() {
+        // invalid
+        for s in ["1,abc,3", "", ","] {
+            assert!(ExistsOrValues::<u32>::from_str(s).is_err());
+        }
+
+        // Boolean existence variants
+        assert_eq!(
+            ExistsOrValues::<u32>::from_str("true").unwrap(),
+            ExistsOrValues::Exists(true)
+        );
+        assert_eq!(
+            ExistsOrValues::<u32>::from_str("false").unwrap(),
+            ExistsOrValues::Exists(false)
+        );
+
+        // Single and comma-separated values
+        assert_eq!(
+            ExistsOrValues::<u32>::from_str("42").unwrap(),
+            ExistsOrValues::Values(vec![42])
+        );
+        assert_eq!(
+            ExistsOrValues::<u32>::from_str("1,2,3").unwrap(),
+            ExistsOrValues::Values(vec![1, 2, 3])
+        );
+
+        // Comma-separated "true,false" falls back to Values instead of partial Exists match
+        assert_eq!(
+            ExistsOrValues::<String>::from_str("true,false").unwrap(),
+            ExistsOrValues::Values(vec!["true".to_string(), "false".to_string()])
+        );
+    }
+}
