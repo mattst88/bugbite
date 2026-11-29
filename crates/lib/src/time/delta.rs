@@ -1,21 +1,109 @@
 use std::cmp::Ordering;
 use std::fmt;
 use std::str::FromStr;
-use std::sync::LazyLock;
 
 use jiff::{Span, Timestamp, tz::TimeZone};
-use regex::Regex;
 use serde_with::{DeserializeFromStr, SerializeDisplay};
+use strum::{EnumString, VariantNames};
+use winnow::ascii::{alpha1, digit1};
+use winnow::combinator::{fail, repeat};
+use winnow::error::{AddContext, ContextError, ErrMode, StrContext, StrContextValue};
+use winnow::prelude::*;
 
 use crate::Error;
 use crate::traits::Api;
 
-static RELATIVE_TIME_RE: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"^(?<value>\d+)(?<unit>[[:alpha:]]+)$").unwrap());
+/// Supported calendar and clock units for relative time intervals.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, EnumString, VariantNames)]
+enum TimeUnit {
+    /// Calendar years (`y`).
+    #[strum(serialize = "y")]
+    Years,
+    /// Calendar months (`m`).
+    #[strum(serialize = "m")]
+    Months,
+    /// Calendar weeks (`w`).
+    #[strum(serialize = "w")]
+    Weeks,
+    /// Calendar days (`d`).
+    #[strum(serialize = "d")]
+    Days,
+    /// Clock hours (`h`).
+    #[strum(serialize = "h")]
+    Hours,
+    /// Clock minutes (`min`).
+    #[strum(serialize = "min")]
+    Minutes,
+    /// Clock seconds (`s`).
+    #[strum(serialize = "s")]
+    Seconds,
+}
 
+impl TimeUnit {
+    /// Applies `value` of this unit to the given [`Span`], returning an updated [`Span`].
+    fn apply(self, span: Span, value: i64) -> Result<Span, jiff::Error> {
+        match self {
+            Self::Years => span.try_years(value),
+            Self::Months => span.try_months(value),
+            Self::Weeks => span.try_weeks(value),
+            Self::Days => span.try_days(value),
+            Self::Hours => span.try_hours(value),
+            Self::Minutes => span.try_minutes(value),
+            Self::Seconds => span.try_seconds(value),
+        }
+    }
+}
+
+/// Parses a single [`TimeUnit`] suffix.
+fn parse_unit(input: &mut &str) -> ModalResult<TimeUnit> {
+    let checkpoint = input.checkpoint();
+    alpha1
+        .try_map(TimeUnit::from_str)
+        .parse_next(input)
+        .map_err(|err: ErrMode<ContextError>| {
+            TimeUnit::VARIANTS.iter().fold(err, |acc, &suffix| {
+                acc.add_context(
+                    input,
+                    &checkpoint,
+                    StrContext::Expected(StrContextValue::StringLiteral(suffix)),
+                )
+            })
+        })
+}
+
+/// Parses a non-negative integer magnitude for a time unit.
+fn parse_value(input: &mut &str) -> ModalResult<i64> {
+    digit1
+        .try_map(str::parse::<i64>)
+        .context(StrContext::Expected(StrContextValue::Description(
+            "integer time value",
+        )))
+        .parse_next(input)
+}
+
+/// Parses one or more `<value><unit>` pairs into a non-zero [`Span`].
+fn parse_span(input: &mut &str) -> ModalResult<Span> {
+    let span: Span = repeat(1.., (parse_value, parse_unit))
+        .try_fold(Span::new, |acc, (val, unit)| unit.apply(acc, val))
+        .parse_next(input)?;
+
+    if span.is_zero() {
+        return fail
+            .context(StrContext::Expected(StrContextValue::Description(
+                "non-zero time interval",
+            )))
+            .parse_next(input);
+    }
+
+    Ok(span)
+}
+
+/// A non-zero relative time interval parsed from shorthand notation (e.g., `"1y"`, `"2m3d"`).
 #[derive(DeserializeFromStr, SerializeDisplay, Debug, Clone)]
 pub struct TimeDelta {
+    /// Original unparsed string representation.
     raw: String,
+    /// Parsed time span.
     delta: Span,
 }
 
@@ -46,47 +134,29 @@ impl PartialEq<Timestamp> for TimeDelta {
 }
 
 impl TimeDelta {
+    /// Returns the underlying [`Span`] represented by this delta.
     fn delta(&self) -> Span {
         self.delta
     }
 }
 
-/// Convert a raw, relative time interval to its numeric equivalent.
-macro_rules! convert {
-    ($s:expr) => {
-        $s.parse::<i64>()
-            .map_err(|_| Error::InvalidValue(format!("invalid time interval value: {}", $s)))
-    };
+/// Parses a [`TimeDelta`] from a stream, capturing the matched slice as its raw representation.
+pub(crate) fn parse_time_delta(input: &mut &str) -> ModalResult<TimeDelta> {
+    let (delta, raw) = parse_span.with_taken().parse_next(input)?;
+
+    Ok(TimeDelta {
+        raw: raw.to_string(),
+        delta,
+    })
 }
 
 impl FromStr for TimeDelta {
     type Err = Error;
 
     fn from_str(s: &str) -> crate::Result<Self> {
-        let mut delta = Span::new();
-        for (_, [value, unit]) in RELATIVE_TIME_RE.captures_iter(s).map(|c| c.extract()) {
-            let val = convert!(value)?;
-            let res = match unit {
-                "y" => delta.try_years(val),
-                "m" => delta.try_months(val),
-                "w" => delta.try_weeks(val),
-                "d" => delta.try_days(val),
-                "h" => delta.try_hours(val),
-                "min" => delta.try_minutes(val),
-                "s" => delta.try_seconds(val),
-                _ => return Err(Error::InvalidValue(format!("invalid time unit: {unit}"))),
-            };
-            delta = res.map_err(|_| Error::InvalidValue(format!("invalid time interval: {s}")))?;
-        }
-
-        if delta.is_zero() {
-            Err(Error::InvalidValue(format!("invalid time interval: {s}")))
-        } else {
-            Ok(Self {
-                raw: s.to_string(),
-                delta,
-            })
-        }
+        parse_time_delta
+            .parse(s)
+            .map_err(|e| Error::InvalidValue(format!("invalid time interval: {s}:\n{e}")))
     }
 }
 
@@ -132,10 +202,9 @@ mod tests {
         }
 
         // invalid unit
-        for unit in ["z", "seconds", "ms"] {
-            let s = format!("1{unit}");
-            let err = TimeDelta::from_str(&s).unwrap_err();
-            assert_err_re!(err, format!("invalid time unit: {unit}"));
+        for s in ["1z", "1seconds", "1ms"] {
+            let err = TimeDelta::from_str(s).unwrap_err();
+            assert_err_re!(err, format!("invalid time interval: {s}"));
         }
 
         // i32 overflow
@@ -151,7 +220,7 @@ mod tests {
             let value = "9223372036854775808";
             let s = format!("{value}{unit}");
             let err = TimeDelta::from_str(&s).unwrap_err();
-            assert_err_re!(err, format!("invalid time interval value: {value}"));
+            assert_err_re!(err, format!("invalid time interval: {s}"));
         }
 
         // valid

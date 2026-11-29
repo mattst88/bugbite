@@ -326,6 +326,7 @@ dependencies = [
  "tracing",
  "unicode-segmentation",
  "url",
+ "winnow",
  "wiremock",
 ]
 
