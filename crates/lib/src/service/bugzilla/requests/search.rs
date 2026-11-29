@@ -12,6 +12,10 @@ use serde_with::{DeserializeFromStr, SerializeDisplay, skip_serializing_none};
 use strum::{AsRefStr, Display, EnumIter, EnumString};
 use tracing::error;
 use url::Url;
+use winnow::combinator::{cut_err, opt, preceded, separated};
+use winnow::error::{StrContext, StrContextValue};
+use winnow::prelude::*;
+use winnow::token::take_while;
 
 use crate::Error;
 use crate::args::ExistsOrValues;
@@ -20,7 +24,9 @@ use crate::query::{Order, Query};
 use crate::service::bugzilla::objects::Bug;
 use crate::service::bugzilla::{BugField, Bugzilla, FilterField};
 use crate::time::TimeSpanOrPoint;
-use crate::traits::{Api, InjectAuth, Merge, ParseResponse, RequestPagedStream, RequestTemplate};
+use crate::traits::{
+    Api, InjectAuth, Merge, Parse, ParseResponse, RequestPagedStream, RequestTemplate,
+};
 
 pub use crate::objects::RangeOrValue;
 
@@ -1096,15 +1102,35 @@ pub struct Changed {
     interval: RangeOrValue<TimeSpanOrPoint>,
 }
 
+impl Changed {
+    /// Parses a single non-empty field name before `,` or `=`.
+    fn parse_field(input: &mut &str) -> ModalResult<String> {
+        take_while(1.., |c| c != ',' && c != '=')
+            .map(str::to_string)
+            .context(StrContext::Expected(StrContextValue::Description(
+                "field name",
+            )))
+            .parse_next(input)
+    }
+}
+
+impl Parse for Changed {
+    fn parse(input: &mut &str) -> ModalResult<Self> {
+        let fields = separated(1.., Self::parse_field, ',').parse_next(input)?;
+        let interval = match opt(preceded('=', cut_err(RangeOrValue::parse))).parse_next(input)? {
+            Some(interval) => interval,
+            None => RangeOrValue::RangeOp(RangeOp::Less(TimeSpanOrPoint::now())),
+        };
+        Ok(Self { fields, interval })
+    }
+}
+
 impl FromStr for Changed {
     type Err = Error;
 
-    fn from_str(s: &str) -> Result<Self, Self::Err> {
-        let (raw_fields, time) = s.split_once('=').unwrap_or((s, "<now"));
-        Ok(Self {
-            fields: raw_fields.split(',').map(Into::into).collect(),
-            interval: time.parse()?,
-        })
+    fn from_str(s: &str) -> crate::Result<Self> {
+        Self::parse_str(s)
+            .map_err(|e| Error::InvalidValue(format!("invalid changed value: {s}:\n{e}")))
     }
 }
 

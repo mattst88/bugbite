@@ -238,7 +238,7 @@ async fn changed() {
     cmd!("bite bugzilla search --changed blocks=2")
         .assert()
         .stdout("")
-        .stderr(predicate::str::contains("invalid range or value: 2"))
+        .stderr(predicate::str::contains("invalid changed value: blocks=2"))
         .failure()
         .code(2);
 

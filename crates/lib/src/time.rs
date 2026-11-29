@@ -25,6 +25,13 @@ pub enum TimeSpanOrPoint {
     Point(TimePoint),
 }
 
+impl TimeSpanOrPoint {
+    /// Returns a [`TimeSpanOrPoint::Point`] representing the current timestamp in UTC.
+    pub fn now() -> Self {
+        Self::Point(TimePoint::now())
+    }
+}
+
 impl PartialOrd<Timestamp> for TimeSpanOrPoint {
     fn partial_cmp(&self, other: &Timestamp) -> Option<Ordering> {
         match self {

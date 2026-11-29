@@ -31,6 +31,14 @@ impl PartialEq<Timestamp> for TimePoint {
 }
 
 impl TimePoint {
+    /// Returns the current timestamp in UTC.
+    pub fn now() -> Self {
+        Self {
+            raw: "now".to_string(),
+            value: Timestamp::now(),
+        }
+    }
+
     /// Parses a 4-digit calendar year (`YYYY`).
     fn parse_year(input: &mut &str) -> ModalResult<i16> {
         take_while(4..=4, |c: char| c.is_ascii_digit())
