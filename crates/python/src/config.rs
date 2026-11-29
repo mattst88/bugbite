@@ -67,10 +67,3 @@ impl _Iter {
         slf.0.next().map(|(name, config)| (name, config.into()))
     }
 }
-
-#[pymodule]
-#[pyo3(name = "config")]
-pub(super) fn ext(m: &Bound<'_, PyModule>) -> PyResult<()> {
-    m.add_class::<Config>()?;
-    Ok(())
-}

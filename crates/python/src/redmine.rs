@@ -8,7 +8,7 @@ use crate::traits::ToStr;
 use crate::utils::tokio;
 
 mod objects;
-use objects::*;
+pub(crate) use objects::*;
 mod search;
 
 #[pyclass(module = "bugbite.redmine")]
@@ -66,12 +66,4 @@ impl Redmine {
 
         Ok(req)
     }
-}
-
-#[pymodule]
-#[pyo3(name = "redmine")]
-pub(super) fn ext(m: &Bound<'_, PyModule>) -> PyResult<()> {
-    m.add_class::<Redmine>()?;
-    m.add_class::<Issue>()?;
-    Ok(())
 }

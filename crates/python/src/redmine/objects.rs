@@ -5,7 +5,7 @@ use pyo3::types::PyDateTime;
 use crate::utils::datetime;
 
 #[pyclass(module = "bugbite.redmine")]
-pub(super) struct Issue(redmine::Issue);
+pub(crate) struct Issue(redmine::Issue);
 
 #[pymethods]
 impl Issue {

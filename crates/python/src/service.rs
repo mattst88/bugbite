@@ -27,10 +27,3 @@ impl Config {
         self.0.name()
     }
 }
-
-#[pymodule]
-#[pyo3(name = "service")]
-pub(super) fn ext(m: &Bound<'_, PyModule>) -> PyResult<()> {
-    m.add_class::<Config>()?;
-    Ok(())
-}

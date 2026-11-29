@@ -1,6 +1,5 @@
 use bugbite::error::python::BugbiteError;
 use pyo3::prelude::*;
-use pyo3::wrap_pymodule;
 
 mod bugzilla;
 mod config;
@@ -12,20 +11,43 @@ mod utils;
 
 /// Python library for bugbite.
 #[pymodule]
-#[pyo3(name = "bugbite")]
-fn ext(m: &Bound<'_, PyModule>) -> PyResult<()> {
-    // register submodules so `from bugbite.config import Config` works as expected
-    let py = m.py();
-    m.add_wrapped(wrap_pymodule!(bugzilla::ext))?;
-    m.add_wrapped(wrap_pymodule!(config::ext))?;
-    m.add_wrapped(wrap_pymodule!(redmine::ext))?;
-    m.add_wrapped(wrap_pymodule!(service::ext))?;
-    let sys_modules = py.import("sys")?.getattr("modules")?;
-    sys_modules.set_item("bugbite.bugzilla", m.getattr("bugzilla")?)?;
-    sys_modules.set_item("bugbite.config", m.getattr("config")?)?;
-    sys_modules.set_item("bugbite.redmine", m.getattr("redmine")?)?;
-    sys_modules.set_item("bugbite.service", m.getattr("service")?)?;
+#[pyo3(name = "_bugbite")]
+mod ext {
+    use super::*;
 
-    m.add("BugbiteError", py.get_type::<BugbiteError>())?;
-    Ok(())
+    #[pymodule_export]
+    use BugbiteError;
+
+    #[pymodule]
+    mod bugzilla {
+        #[pymodule_export]
+        use crate::bugzilla::{Bug, Bugzilla, Change, Comment, Event};
+    }
+
+    #[pymodule]
+    mod config {
+        #[pymodule_export]
+        use crate::config::Config;
+    }
+
+    #[pymodule]
+    mod redmine {
+        #[pymodule_export]
+        use crate::redmine::{Issue, Redmine};
+    }
+
+    #[pymodule]
+    mod service {
+        #[pymodule_export]
+        use crate::service::Config;
+    }
+
+    #[pymodule_init]
+    fn init(m: &Bound<'_, PyModule>) -> PyResult<()> {
+        let sys_modules = m.py().import("sys")?.getattr("modules")?;
+        for name in ["bugzilla", "config", "redmine", "service"] {
+            sys_modules.set_item(format!("bugbite._bugbite.{name}"), m.getattr(name)?)?;
+        }
+        Ok(())
+    }
 }

@@ -8,7 +8,7 @@ use pyo3_async_runtimes::tokio::future_into_py;
 use crate::traits::ToStr;
 
 mod objects;
-use objects::*;
+pub(crate) use objects::*;
 mod search;
 
 #[pyclass(module = "bugbite.bugzilla")]
@@ -92,12 +92,4 @@ impl Bugzilla {
         let service = self.0.clone();
         future_into_py(py, async move { Ok(service.version().send().await?) })
     }
-}
-
-#[pymodule]
-#[pyo3(name = "bugzilla")]
-pub(super) fn ext(m: &Bound<'_, PyModule>) -> PyResult<()> {
-    m.add_class::<Bugzilla>()?;
-    m.add_class::<Bug>()?;
-    Ok(())
 }

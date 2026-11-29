@@ -13,3 +13,5 @@ dynamic = ["version"]
 
 [tool.maturin]
 compatibility = "linux"
+python-source = "python"
+module-name = "bugbite._bugbite"

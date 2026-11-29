@@ -5,7 +5,7 @@ use pyo3::types::{PyDateTime, PyFrozenSet};
 use crate::utils::datetime;
 
 #[pyclass(module = "bugbite.bugzilla")]
-pub(super) struct Bug(bugzilla::Bug);
+pub(crate) struct Bug(bugzilla::Bug);
 
 #[pymethods]
 impl Bug {
@@ -167,7 +167,7 @@ impl From<bugzilla::Bug> for Bug {
 }
 
 #[pyclass(module = "bugbite.bugzilla")]
-pub(super) struct Comment(bugzilla::Comment);
+pub(crate) struct Comment(bugzilla::Comment);
 
 #[pymethods]
 impl Comment {
@@ -224,7 +224,7 @@ impl From<bugzilla::Comment> for Comment {
 }
 
 #[pyclass(module = "bugbite.bugzilla")]
-pub(super) struct Event(bugzilla::Event);
+pub(crate) struct Event(bugzilla::Event);
 
 #[pymethods]
 impl Event {
@@ -256,7 +256,7 @@ impl From<bugzilla::Event> for Event {
 }
 
 #[pyclass(module = "bugbite.bugzilla")]
-pub(super) struct Change(bugzilla::Change);
+pub(crate) struct Change(bugzilla::Change);
 
 #[pymethods]
 impl Change {
