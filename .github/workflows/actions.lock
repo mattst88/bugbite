@@ -33,7 +33,7 @@ workflows:
         - 'swatinem/rust-cache@v2.9.3'
     '.github/workflows/python-ci.yml':
         - 'actions/checkout@v7.0.1'
-        - 'astral-sh/setup-uv@v5.4.2'
+        - 'astral-sh/setup-uv@v10.4.0'
         - 'dtolnay/rust-toolchain@stable'
         - 'swatinem/rust-cache@v2.9.3'
 dependencies:
@@ -74,9 +74,9 @@ dependencies:
         repo_id: 496012378
         uses:
             - 'actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f'
-    'astral-sh/setup-uv@v5.4.2':
-        ref: 'v5.4.2'
-        commit: 'sha1-d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86'
+    'astral-sh/setup-uv@v10.4.0':
+        ref: 'v10.4.0'
+        commit: 'sha1-1db35dd8eee11c5894872e0b383ae6c406cf738d'
         owner_id: 115962839
         repo_id: 846733598
     'codecov/codecov-action@v7.1.1':
