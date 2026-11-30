@@ -3,9 +3,8 @@ import concurrent.futures
 import functools
 import inspect
 import threading
-from typing import Any, Callable, TypeVar
-
-T = TypeVar("T")
+from collections.abc import Callable
+from typing import Any
 
 _loop: asyncio.AbstractEventLoop | None = None
 _loop_lock = threading.Lock()
@@ -57,8 +56,8 @@ def _wrap_async_method(async_fn: Callable[..., Any]) -> Callable[..., Any]:
     return sync_wrapper
 
 
-def _make_sync(async_cls: type) -> Callable[[type[T]], type[T]]:
-    """Populate a synchronous wrapper class from a Rust `Async*` class."""
+def make_sync[T](async_cls: type) -> Callable[[type[T]], type[T]]:
+    """Populate a synchronous wrapper class for an async class."""
 
     def decorator(sync_cls: type[T]) -> type[T]:
         for name, attr in async_cls.__dict__.items():
