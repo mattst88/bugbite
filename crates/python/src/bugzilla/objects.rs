@@ -292,7 +292,7 @@ impl From<bugzilla::Change> for Change {
 /// Supports numeric IDs (`123`), string IDs/aliases (`"123"` or `"tracker-alias"`),
 /// or sequences of either (`[123, 456]` or `["123", "456"]`).
 #[derive(FromPyObject)]
-pub(crate) enum BugIdArg {
+pub(super) enum BugIdArg {
     /// A single numeric bug ID (e.g., `123`).
     Int(u64),
     /// A single string bug ID or alias (e.g., `"123"`).
@@ -305,12 +305,46 @@ pub(crate) enum BugIdArg {
 
 impl BugIdArg {
     /// Converts the identifier(s) to strings and appends them to `out`.
-    pub(crate) fn extend_into(self, out: &mut Vec<String>) {
+    pub(super) fn extend_into(self, out: &mut Vec<String>) {
         match self {
             Self::Int(id) => out.push(id.to_string()),
             Self::Str(id) => out.push(id),
             Self::ManyInts(ids) => out.extend(ids.into_iter().map(|id| id.to_string())),
             Self::ManyStrs(ids) => out.extend(ids),
+        }
+    }
+}
+
+impl IntoIterator for BugIdArg {
+    type Item = String;
+    type IntoIter = std::vec::IntoIter<String>;
+
+    fn into_iter(self) -> Self::IntoIter {
+        let vec = match self {
+            Self::Int(id) => vec![id.to_string()],
+            Self::Str(id) => vec![id],
+            Self::ManyInts(ids) => ids.into_iter().map(|id| id.to_string()).collect(),
+            Self::ManyStrs(ids) => ids,
+        };
+        vec.into_iter()
+    }
+}
+
+/// Accepts either a single string or a sequence of strings from Python.
+#[derive(FromPyObject)]
+pub(super) enum StrOrList {
+    Single(String),
+    Many(Vec<String>),
+}
+
+impl IntoIterator for StrOrList {
+    type Item = String;
+    type IntoIter = std::vec::IntoIter<String>;
+
+    fn into_iter(self) -> Self::IntoIter {
+        match self {
+            Self::Single(s) => vec![s].into_iter(),
+            Self::Many(v) => v.into_iter(),
         }
     }
 }
