@@ -44,84 +44,90 @@ impl Bugzilla {
     /// Create a new bug.
     ///
     /// Args:
-    ///     product: Name of the product the bug is being filed against.
-    ///     component: Name of a valid component within the target product.
-    ///     summary: Brief one-line summary of the bug.
-    ///     version: Product version the bug was found in.
-    ///     description: Initial detailed description (first comment) of the bug.
+    ///     alias: Unique alias or sequence of aliases for the bug.
     ///     assignee: Login name of the user to assign the bug to.
-    ///     qa: Login name of the QA contact for the bug.
+    ///     blocks: Bug ID(s) that this bug blocks.
+    ///     cc: User login name(s) to add to the CC list.
+    ///     component: Name of a valid component within the target product.
+    ///     depends: Bug ID(s) that this bug depends on.
+    ///     description: Initial detailed description (first comment) of the bug.
+    ///     keywords: Keyword(s) to attach to the bug.
+    ///     os: Operating system (e.g., ``"Linux"``, ``"All"``).
+    ///     platform: Hardware platform (e.g., ``"All"``, ``"PC"``).
     ///     priority: Priority level (e.g., ``"Normal"``, ``"High"``).
+    ///     product: Name of the product the bug is being filed against.
+    ///     qa: Login name of the QA contact for the bug.
+    ///     resolution: Initial resolution if creating a closed bug (e.g., ``"FIXED"``).
+    ///     see_also: External URL(s) or bug reference(s) to link.
     ///     severity: Severity level (e.g., ``"normal"``, ``"major"``, ``"enhancement"``).
     ///     status: Initial bug status (defaults to the server's default status).
-    ///     platform: Hardware platform (e.g., ``"All"``, ``"PC"``).
-    ///     os: Operating system (e.g., ``"Linux"``, ``"All"``).
-    ///     alias: Unique alias or sequence of aliases for the bug.
-    ///     blocks: Bug ID(s) that this bug blocks.
-    ///     depends: Bug ID(s) that this bug depends on.
-    ///     cc: User login name(s) to add to the CC list.
-    ///     keywords: Keyword(s) to attach to the bug.
-    ///     see_also: External URL(s) or bug reference(s) to link.
+    ///     summary: Brief one-line summary of the bug.
+    ///     target: Target milestone for the bug.
     ///     url: URL associated with the bug.
+    ///     version: Product version the bug was found in.
     ///     whiteboard: Status whiteboard text.
-    ///     **fields: Additional custom Bugzilla fields (e.g., ``cf_foo_bar="..."``).
+    ///     **custom_fields: Additional custom fields (e.g., ``cf_foo_bar="..."``).
     ///
     /// Returns:
     ///     The newly created bug ID.
     #[pyo3(
         signature = (
             *,
-            product=None,
-            component=None,
-            summary=None,
-            version=None,
-            description=None,
+            alias=None,
             assignee=None,
-            qa=None,
+            blocks=None,
+            cc=None,
+            component=None,
+            depends=None,
+            description=None,
+            keywords=None,
+            os=None,
+            platform=None,
             priority=None,
+            product=None,
+            qa=None,
+            resolution=None,
+            see_also=None,
             severity=None,
             status=None,
-            platform=None,
-            os=None,
-            alias=None,
-            blocks=None,
-            depends=None,
-            cc=None,
-            keywords=None,
-            see_also=None,
+            summary=None,
+            target=None,
             url=None,
+            version=None,
             whiteboard=None,
-            **fields
+            **custom_fields
         ),
     )]
     #[allow(clippy::too_many_arguments)]
     fn create<'py>(
         &self,
         py: Python<'py>,
-        product: Option<String>,
-        component: Option<String>,
-        summary: Option<String>,
-        version: Option<String>,
-        description: Option<String>,
+        alias: Option<StrOrList>,
         assignee: Option<String>,
-        qa: Option<String>,
+        blocks: Option<BugIdArg>,
+        cc: Option<StrOrList>,
+        component: Option<String>,
+        depends: Option<BugIdArg>,
+        description: Option<String>,
+        keywords: Option<StrOrList>,
+        os: Option<String>,
+        platform: Option<String>,
         priority: Option<String>,
+        product: Option<String>,
+        qa: Option<String>,
+        resolution: Option<String>,
+        see_also: Option<StrOrList>,
         severity: Option<String>,
         status: Option<String>,
-        platform: Option<String>,
-        os: Option<String>,
-        alias: Option<StrOrList>,
-        blocks: Option<BugIdArg>,
-        depends: Option<BugIdArg>,
-        cc: Option<StrOrList>,
-        keywords: Option<StrOrList>,
-        see_also: Option<StrOrList>,
+        summary: Option<String>,
+        target: Option<String>,
         url: Option<String>,
+        version: Option<String>,
         whiteboard: Option<String>,
-        fields: Option<&Bound<'_, PyDict>>,
+        custom_fields: Option<&Bound<'_, PyDict>>,
     ) -> PyResult<Bound<'py, PyAny>> {
         // collapse custom fields
-        let custom_fields = fields
+        let custom_fields = custom_fields
             .map(|dict| {
                 dict.iter()
                     .map(|(k, v)| PyResult::Ok((k.extract()?, v.str()?.to_string())))
@@ -130,25 +136,27 @@ impl Bugzilla {
             .transpose()?;
 
         let params = bugzilla::create::Parameters {
-            product,
-            component,
-            summary,
-            version,
-            description,
+            alias: alias.map(|x| x.into_iter().collect()),
             assignee,
-            qa,
+            blocks: blocks.map(|x| x.into_iter().collect()),
+            cc: cc.map(|x| x.into_iter().collect()),
+            component,
+            depends: depends.map(|x| x.into_iter().collect()),
+            description,
+            keywords: keywords.map(|x| x.into_iter().collect()),
+            os,
+            platform,
             priority,
+            product,
+            qa,
+            resolution,
+            see_also: see_also.map(|x| x.into_iter().collect()),
             severity,
             status,
-            platform,
-            os,
-            alias: alias.map(|x| x.into_iter().collect()),
-            blocks: blocks.map(|x| x.into_iter().collect()),
-            depends: depends.map(|x| x.into_iter().collect()),
-            cc: cc.map(|x| x.into_iter().collect()),
-            keywords: keywords.map(|x| x.into_iter().collect()),
-            see_also: see_also.map(|x| x.into_iter().collect()),
+            summary,
+            target,
             url,
+            version,
             whiteboard,
             custom_fields,
             ..Default::default()
