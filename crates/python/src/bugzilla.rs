@@ -51,6 +51,7 @@ impl Bugzilla {
     ///     component: Name of a valid component within the target product.
     ///     depends: Bug ID(s) that this bug depends on.
     ///     description: Initial detailed description (first comment) of the bug.
+    ///     groups: Group name(s) to put the bug into.
     ///     keywords: Keyword(s) to attach to the bug.
     ///     os: Operating system (e.g., ``"Linux"``, ``"All"``).
     ///     platform: Hardware platform (e.g., ``"All"``, ``"PC"``).
@@ -80,6 +81,7 @@ impl Bugzilla {
             component=None,
             depends=None,
             description=None,
+            groups=None,
             keywords=None,
             os=None,
             platform=None,
@@ -109,6 +111,7 @@ impl Bugzilla {
         component: Option<String>,
         depends: Option<BugIdArg>,
         description: Option<String>,
+        groups: Option<StrOrList>,
         keywords: Option<StrOrList>,
         os: Option<String>,
         platform: Option<String>,
@@ -143,6 +146,7 @@ impl Bugzilla {
             component,
             depends: depends.map(|x| x.into_iter().collect()),
             description,
+            groups: groups.map(|x| x.into_iter().collect()),
             keywords: keywords.map(|x| x.into_iter().collect()),
             os,
             platform,
