@@ -4,18 +4,22 @@ on:
   push:
     branches: ['**']
     paths:
-      - "Cargo.*"
+      - "Cargo.toml"
+      - "Cargo.lock"
       - "**/*.rs"
-      - "crates/*/doc/**"
+      - "crates/*/doc/**"  # command examples from docs are tested
       - "crates/*/testdata/**"
+      - "!crates/python/**"  # ignore python bindings
       - "docker/*"
       - ".github/workflows/ci.yml"
   pull_request:
     branches: [main]
     paths:
-      - "Cargo.*"
+      - "Cargo.toml"
+      - "Cargo.lock"
       - "crates/*/doc/**"
       - "crates/*/src/**"
+      - "!crates/python/**"
 
 jobs:
   msrv:
