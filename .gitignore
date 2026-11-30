@@ -1,2 +1,15 @@
 /target
 **/doc/build
+
+# Compiled Python/Rust native extensions (created by `maturin develop`)
+*.so
+*.pyd
+*.dylib
+
+# Python build & cache artifacts
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.venv/
