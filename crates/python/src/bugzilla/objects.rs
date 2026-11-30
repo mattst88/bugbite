@@ -303,18 +303,6 @@ pub(super) enum BugIdArg {
     ManyStrs(Vec<String>),
 }
 
-impl BugIdArg {
-    /// Converts the identifier(s) to strings and appends them to `out`.
-    pub(super) fn extend_into(self, out: &mut Vec<String>) {
-        match self {
-            Self::Int(id) => out.push(id.to_string()),
-            Self::Str(id) => out.push(id),
-            Self::ManyInts(ids) => out.extend(ids.into_iter().map(|id| id.to_string())),
-            Self::ManyStrs(ids) => out.extend(ids),
-        }
-    }
-}
-
 impl IntoIterator for BugIdArg {
     type Item = String;
     type IntoIter = std::vec::IntoIter<String>;

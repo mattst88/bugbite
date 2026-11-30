@@ -171,16 +171,10 @@ impl Bugzilla {
         comments: bool,
         history: bool,
     ) -> PyResult<Bound<'py, PyAny>> {
-        // convert IDs into list of strings
-        let mut bug_ids = Vec::new();
-        for item in ids {
-            item.extend_into(&mut bug_ids);
-        }
-
         let service = self.0.clone();
         future_into_py(py, async move {
             service
-                .get(bug_ids)
+                .get(ids.into_iter().flatten())
                 .comments(comments)
                 .history(history)
                 .send()
