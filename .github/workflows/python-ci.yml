@@ -8,7 +8,7 @@ on:
       - "Cargo.lock"
       - "crates/bugbite/**"
       - "crates/python/**"
-      - ".github/workflows/python.yml"
+      - ".github/workflows/python-ci.yml"
   pull_request:
     paths:
       - "Cargo.toml"
