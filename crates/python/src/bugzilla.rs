@@ -41,18 +41,31 @@ impl Bugzilla {
         })
     }
 
-    #[pyo3(signature = (ids, *, comments=None, history=None))]
+    #[pyo3(
+        signature = (*ids, comments=None, history=None),
+        text_signature = "($self, *ids: int | str | Sequence[int | str], comments: bool | None = None, history: bool | None = None)"
+    )]
     fn get<'py>(
         &self,
         py: Python<'py>,
-        ids: Vec<String>,
+        ids: Vec<BugIdArg>,
         comments: Option<bool>,
         history: Option<bool>,
     ) -> PyResult<Bound<'py, PyAny>> {
+        // convert IDs into list of strings
+        let mut bug_ids = Vec::new();
+        for item in ids {
+            item.extend_into(&mut bug_ids);
+        }
+
         let service = self.0.clone();
         future_into_py(py, async move {
+            if bug_ids.is_empty() {
+                return Ok(Vec::<Bug>::new());
+            }
+
             let bugs = service
-                .get(ids)
+                .get(bug_ids)
                 .comments(comments.unwrap_or_default())
                 .history(history.unwrap_or_default())
                 .send()

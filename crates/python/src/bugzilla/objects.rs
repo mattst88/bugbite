@@ -286,3 +286,31 @@ impl From<bugzilla::Change> for Change {
         Self(value)
     }
 }
+
+/// A single bug identifier or sequence of bug identifiers accepted by `get()`.
+///
+/// Supports numeric IDs (`123`), string IDs/aliases (`"123"` or `"tracker-alias"`),
+/// or sequences of either (`[123, 456]` or `["123", "456"]`).
+#[derive(FromPyObject)]
+pub(crate) enum BugIdArg {
+    /// A single numeric bug ID (e.g., `123`).
+    Int(u64),
+    /// A single string bug ID or alias (e.g., `"123"`).
+    Str(String),
+    /// A sequence of numeric bug IDs (e.g., `[123, 456]`).
+    ManyInts(Vec<u64>),
+    /// A sequence of string bug IDs or aliases (e.g., `["123", "456"]`).
+    ManyStrs(Vec<String>),
+}
+
+impl BugIdArg {
+    /// Converts the identifier(s) to strings and appends them to `out`.
+    pub(crate) fn extend_into(self, out: &mut Vec<String>) {
+        match self {
+            Self::Int(id) => out.push(id.to_string()),
+            Self::Str(id) => out.push(id),
+            Self::ManyInts(ids) => out.extend(ids.into_iter().map(|id| id.to_string())),
+            Self::ManyStrs(ids) => out.extend(ids),
+        }
+    }
+}
