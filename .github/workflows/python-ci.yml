@@ -50,10 +50,6 @@ jobs:
         uses: Swatinem/rust-cache@v2.9.3
 
       - name: Build wheel with maturin
-        uses: PyO3/maturin-action@v1.51.0
-        with:
-          command: build
-          args: --release --out dist --manifest-path crates/python/Cargo.toml
-          sccache: false
+        run: uvx maturin build --release --compatibility off --out dist --manifest-path crates/python/Cargo.toml
 
       # TODO: run tests using tox
