@@ -50,4 +50,5 @@ jobs:
         uses: Swatinem/rust-cache@v2.9.3
 
       - name: Run tests
+        working-directory: crates/python
         run: uvx --with tox-uv tox -e py
