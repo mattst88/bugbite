@@ -15,12 +15,17 @@ class MockServer:
     def url(self) -> str:
         return self._httpserver.url_for("/")
 
-    def respond_one(self, status: int, rel_path: str, target: str = "^/rest/.*") -> None:
+    def respond_one(
+        self, status: int, path_or_data: str, target: str = "^/rest/.*"
+    ) -> None:
         """Response to one request for a given target."""
-        payload = (self._testdata_dir / rel_path).read_text()
-        self._httpserver.expect_oneshot_request(
-            re.compile(target)
-        ).respond_with_data(
+        path = self._testdata_dir / path_or_data
+        if path.exists():
+            payload = path.read_text()
+        else:
+            payload = path_or_data
+
+        self._httpserver.expect_oneshot_request(re.compile(target)).respond_with_data(
             payload,
             status=status,
             content_type="application/json",
