@@ -37,7 +37,7 @@ def _run_on_loop(fn: Callable[..., Any], *args: Any, **kwargs: Any) -> Any:
     def _invoke() -> None:
         try:
             result = fn(*args, **kwargs)
-        except BaseException as exc:
+        except BaseException as exc:  # noqa: BLE001
             done.set_exception(exc)
             return
 

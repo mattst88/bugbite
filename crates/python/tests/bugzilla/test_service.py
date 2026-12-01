@@ -1,5 +1,4 @@
 import pytest
-
 from bugbite import BugbiteError
 from bugbite.bugzilla import Bugzilla, BugzillaSync
 

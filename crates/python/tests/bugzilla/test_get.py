@@ -1,8 +1,5 @@
-from pytest_httpserver import HTTPServer
 import pytest
-
 from bugbite import BugbiteError
-from bugbite.bugzilla import Bugzilla, BugzillaSync
 
 
 async def test_no_ids(client):

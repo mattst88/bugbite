@@ -1,10 +1,9 @@
 import re
 from pathlib import Path
 
-from pytest_httpserver import HTTPServer
 import pytest
-
 from bugbite.bugzilla import Bugzilla, BugzillaSync
+from pytest_httpserver import HTTPServer
 
 
 class MockServer:
