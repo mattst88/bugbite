@@ -8,14 +8,14 @@ async def test_no_ids(client):
 
 
 async def test_nonexistent_bug(server, client):
-    server.respond(404, "bugzilla/errors/nonexistent-bug.json")
+    server.respond_one(404, "bugzilla/errors/nonexistent-bug.json")
 
     with pytest.raises(BugbiteError, match="Bug #1 does not exist"):
         await client.get(1)
 
 
 async def test_invalid_response(server, client):
-    server.respond(200, "bugzilla/get/invalid.json")
+    server.respond_one(200, "bugzilla/get/invalid.json")
 
     with pytest.raises(
         BugbiteError,
@@ -26,7 +26,7 @@ async def test_invalid_response(server, client):
 
 @pytest.mark.parametrize("bug_id", [1, "1", [1], ["1"]], ids=repr)
 async def test_get_single(server, client, bug_id):
-    server.respond(200, "bugzilla/get/single-bug.json")
+    server.respond_one(200, "bugzilla/get/single-bug.json")
     bugs = await client.get(bug_id)
     assert len(bugs) == 1
     assert bugs[0].id == 1
@@ -34,21 +34,21 @@ async def test_get_single(server, client, bug_id):
 
 @pytest.mark.parametrize("bug_id", [1, "1", [1], ["1"]], ids=repr)
 def test_get_single_sync(server, client_sync, bug_id):
-    server.respond(200, "bugzilla/get/single-bug.json")
+    server.respond_one(200, "bugzilla/get/single-bug.json")
     bugs = client_sync.get(bug_id)
     assert len(bugs) == 1
     assert bugs[0].id == 1
 
 
 async def test_get_multiple(server, client):
-    server.respond(200, "bugzilla/get/multiple-bugs.json")
+    server.respond_one(200, "bugzilla/get/multiple-bugs.json")
     bug_ids = [12345, 23456, 34567]
     bugs = await client.get(bug_ids)
     assert [x.id for x in bugs] == bug_ids
 
 
 async def test_get_multiple_sync(server, client_sync):
-    server.respond(200, "bugzilla/get/multiple-bugs.json")
+    server.respond_one(200, "bugzilla/get/multiple-bugs.json")
     bug_ids = [12345, 23456, 34567]
     bugs = client_sync.get(bug_ids)
     assert [x.id for x in bugs] == bug_ids
