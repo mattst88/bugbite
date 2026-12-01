@@ -1,6 +1,6 @@
 use bugbite::error::python::BugbiteError;
 use bugbite::service::bugzilla;
-use bugbite::traits::RequestSend;
+use bugbite::traits::{Merge, RequestSend, RequestTemplate};
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
 use pyo3_async_runtimes::tokio::future_into_py;
@@ -67,6 +67,7 @@ impl Bugzilla {
     ///     url: URL associated with the bug.
     ///     version: Product version the bug was found in.
     ///     whiteboard: Status whiteboard text.
+    ///     template: Load parameters from TOML template file(s).
     ///     **custom_fields: Additional custom fields (e.g., ``cf_foo_bar="..."``).
     ///
     /// Returns:
@@ -97,6 +98,7 @@ impl Bugzilla {
             url=None,
             version=None,
             whiteboard=None,
+            template=None,
             **custom_fields
         ),
     )]
@@ -127,6 +129,9 @@ impl Bugzilla {
         url: Option<String>,
         version: Option<String>,
         whiteboard: Option<String>,
+        // load params from template(s)
+        template: Option<StrOrList>,
+        // all other kwargs are custom fields
         custom_fields: Option<&Bound<'_, PyDict>>,
     ) -> PyResult<Bound<'py, PyAny>> {
         // collapse custom fields
@@ -168,9 +173,19 @@ impl Bugzilla {
 
         let service = self.0.clone();
         future_into_py(py, async move {
-            let mut req = service.create();
-            req.params = params;
-            let id = req.send().await?;
+            let mut request = service.create();
+
+            // merge attributes from templates
+            if let Some(values) = template {
+                for value in values {
+                    request.load_template(&value)?;
+                }
+            }
+
+            // function parameters override template
+            request.params.merge(params);
+
+            let id = request.send().await?;
             Ok(id)
         })
     }
