@@ -568,9 +568,9 @@ impl Command {
         let mut request = service.search();
 
         // read attributes from templates
-        if let Some(names) = &self.template.from {
-            for name in names {
-                request.load_template(name)?;
+        if let Some(values) = &self.template.from {
+            for value in values {
+                request.load_template(value)?;
             }
         }
 
@@ -579,8 +579,8 @@ impl Command {
         request.params.merge(self.params);
 
         // write attributes to template
-        if let Some(name) = &self.template.to {
-            request.save_template(name)?;
+        if let Some(value) = &self.template.to {
+            request.save_template(value)?;
         }
 
         if self.options.browser {

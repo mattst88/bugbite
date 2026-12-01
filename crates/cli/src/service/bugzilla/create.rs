@@ -189,9 +189,9 @@ impl Command {
         let mut request = service.create();
 
         // merge attributes from templates or bug
-        if let Some(names) = &self.template.from {
-            for name in names {
-                request.load_template(name)?;
+        if let Some(values) = &self.template.from {
+            for value in values {
+                request.load_template(value)?;
             }
         } else if let Some(id) = self.options.from_bug {
             let bug = service
@@ -208,8 +208,8 @@ impl Command {
         request.params.merge(self.params.into());
 
         // write attributes to template
-        if let Some(name) = &self.template.to {
-            request.save_template(name)?;
+        if let Some(value) = &self.template.to {
+            request.save_template(value)?;
         }
 
         if !self.template.dry_run {

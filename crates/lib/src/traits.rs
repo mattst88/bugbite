@@ -133,56 +133,58 @@ pub trait RequestTemplate: Serialize {
     fn params(&mut self) -> &mut Self::Params;
 
     /// Return the config path for a template file.
-    fn config_path(&self, name: &str) -> crate::Result<Utf8PathBuf> {
+    fn config_path(&self, value: &str) -> crate::Result<Utf8PathBuf> {
         let service_name = self.service().name();
-        if service_name.trim().is_empty() || name.contains(std::path::is_separator) {
-            Ok(Utf8PathBuf::from(name))
+        if service_name.trim().is_empty() || value.contains(std::path::is_separator) {
+            Ok(Utf8PathBuf::from(value))
         } else {
-            let path = format!("templates/{service_name}/{}/{name}", Self::TYPE);
+            let path = format!("templates/{service_name}/{}/{value}", Self::TYPE);
             config_dir().map(|x| x.join(path))
         }
     }
 
-    /// Load a request template using the given name.
-    fn load_template(&mut self, s: &str) -> crate::Result<&mut Self> {
-        let name = s.trim();
-        if name.is_empty() {
-            return Err(Error::InvalidValue(format!("invalid template name: {s:?}")));
+    /// Load a request template from a given name or path.
+    fn load_template(&mut self, value: &str) -> crate::Result<&mut Self> {
+        if value.trim().is_empty() {
+            return Err(Error::InvalidValue(format!(
+                "invalid template name: {value:?}"
+            )));
         }
 
-        let path = self.config_path(name)?;
+        let path = self.config_path(value)?;
         let data = fs::read_to_string(&path)
-            .map_err(|e| Error::InvalidValue(format!("failed loading template: {name}: {e}")))?;
+            .map_err(|e| Error::InvalidValue(format!("failed loading template: {value}: {e}")))?;
         let params = toml::from_str(&data)
-            .map_err(|e| Error::InvalidValue(format!("failed parsing template: {name}: {e}")))?;
+            .map_err(|e| Error::InvalidValue(format!("failed parsing template: {value}: {e}")))?;
         self.params().merge(params);
 
         Ok(self)
     }
 
-    /// Save a request template using the given name.
-    fn save_template(&self, s: &str) -> crate::Result<()> {
-        let name = s.trim();
-        if name.is_empty() {
-            return Err(Error::InvalidValue(format!("invalid template name: {s:?}")));
+    /// Save a request template to a given name or path.
+    fn save_template(&self, value: &str) -> crate::Result<()> {
+        if value.trim().is_empty() {
+            return Err(Error::InvalidValue(format!(
+                "invalid template name: {value:?}"
+            )));
         }
 
         let data = toml::to_string(self)
             .map_err(|e| Error::InvalidValue(format!("failed serializing template: {e}")))?;
         if data.trim().is_empty() {
             return Err(Error::InvalidValue(format!(
-                "empty request template: {name}"
+                "empty request template: {value}"
             )));
         }
 
-        if name == "-" {
+        if value == "-" {
             write!(stdout(), "{data}")?;
         } else {
-            let path = self.config_path(name)?;
+            let path = self.config_path(value)?;
             fs::create_dir_all(path.parent().expect("invalid template path"))
                 .map_err(|e| Error::IO(format!("failed creating template dir: {e}")))?;
             fs::write(&path, data)
-                .map_err(|e| Error::IO(format!("failed saving template: {name}: {e}")))?;
+                .map_err(|e| Error::IO(format!("failed saving template: {value}: {e}")))?;
         }
 
         Ok(())

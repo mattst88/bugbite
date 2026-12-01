@@ -85,9 +85,9 @@ impl Command {
         let untag = self.params.untag.unwrap_or_default();
 
         // read attributes from templates
-        if let Some(names) = &self.template.from {
-            for name in names {
-                request.load_template(name)?;
+        if let Some(values) = &self.template.from {
+            for value in values {
+                request.load_template(value)?;
             }
         }
 
@@ -97,8 +97,8 @@ impl Command {
         request.untag(untag);
 
         // write attributes to template
-        if let Some(name) = &self.template.to {
-            request.save_template(name)?;
+        if let Some(value) = &self.template.to {
+            request.save_template(value)?;
         }
 
         request.send().await?;
