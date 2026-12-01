@@ -20,7 +20,10 @@ async def test_nonexistent_bug(server, client):
 async def test_invalid_response(server, client):
     server.respond(200, "bugzilla/get/invalid.json")
 
-    with pytest.raises(BugbiteError, match="failed to parse response: missing field `bugs` at line 3 column 1"):
+    with pytest.raises(
+        BugbiteError,
+        match="failed to parse response: missing field `bugs` at line 3 column 1",
+    ):
         await client.get(1)
 
 
