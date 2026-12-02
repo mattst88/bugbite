@@ -85,8 +85,43 @@ jobs:
       - name: Run tests
         run: uvx --with tox-uv tox -c crates/python -e py
 
-      - name: Run Bugzilla integration tests
+      - name: Build wheel for integration tests
         if: matrix.os == 'ubuntu-latest' && matrix.python-version == needs.python-versions.outputs.latest
+        run: uv build --wheel --out-dir dist crates/python
+
+      - name: Upload wheel
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == needs.python-versions.outputs.latest
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: wheel
+          path: dist/*.whl
+          retention-days: 1
+
+  integration:
+    name: integration (${{ matrix.service }})
+    needs: [python-versions, test]
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [bugzilla]
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7.0.1
+
+      - name: Setup uv and Python ${{ needs.python-versions.outputs.latest }}
+        uses: astral-sh/setup-uv@v10.4.0
+        with:
+          python-version: ${{ needs.python-versions.outputs.latest }}
+          enable-cache: true
+
+      - name: Download wheel
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: wheel
+          path: dist
+
+      - name: Run ${{ matrix.service }} integration tests
         run: |
-          docker compose -f docker/bugzilla.yml up --wait
-          uvx --with tox-uv tox -c crates/python -e bugzilla
+          docker compose -f docker/${{ matrix.service }}.yml up --wait
+          uvx --with tox-uv tox -c crates/python --installpkg dist/*.whl -e ${{ matrix.service }}
