@@ -24,6 +24,7 @@ impl Command {
     {
         let service = Redmine::config_builder(config, self.service.connection.as_deref())?
             .client(self.service.into())
+            .from_env()?
             .build()?;
         debug!("Service: {service}");
         self.cmd.run(&service, f).await

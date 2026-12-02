@@ -41,7 +41,7 @@ pub struct Authentication {
 }
 
 impl Authentication {
-    /// Load authentication fields from `BUGBITE_BUGZILLA_*` environment variables.
+    /// Load authentication fields from environment variables.
     pub fn from_env(prefix: &str) -> crate::Result<Self> {
         let auth = config::Config::builder()
             .add_source(config::Environment::with_prefix(prefix).ignore_empty(true))
