@@ -41,14 +41,15 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7.0.1
 
-      - name: Setup uv
-        uses: astral-sh/setup-uv@v10.4.0
-
       - name: Run ruff check
-        run: uvx ruff check crates/python .ci/python-versions
+        uses: astral-sh/ruff-action@v4.1.0
+        with:
+          args: check crates/python .ci/python-versions
 
       - name: Run ruff format check
-        run: uvx ruff format --check crates/python .ci/python-versions
+        uses: astral-sh/ruff-action@v4.1.0
+        with:
+          args: format --check crates/python .ci/python-versions
 
   test:
     name: build and test (${{ matrix.os }}, Python ${{ matrix.python-version }})
