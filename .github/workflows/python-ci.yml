@@ -32,7 +32,7 @@ jobs:
 
       - name: Get and validate supported Python versions
         id: versions
-        run: .ci/python-versions
+        run: .ci/python-versions crates/python/pyproject.toml
 
   test:
     name: Build & Test (${{ matrix.os }}, Python ${{ matrix.python-version }})
