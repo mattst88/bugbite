@@ -24,27 +24,50 @@ impl TryFrom<bugbite::service::bugzilla::ServiceBuilder> for Bugzilla {
 
 #[pymethods]
 impl Bugzilla {
+    /// Create a new service client.
     #[new]
-    #[pyo3(signature = (base, *, user=None, password=None, key=None))]
+    #[pyo3(signature = (base, *, name=None, key=None, user=None, password=None))]
     fn new(
         base: &str,
+        name: Option<&str>,
+        key: Option<&str>,
         user: Option<&str>,
         password: Option<&str>,
-        key: Option<&str>,
     ) -> PyResult<Self> {
         let mut builder = bugzilla::Bugzilla::builder(base)?;
 
-        if let Some(value) = user {
-            builder = builder.user(value);
+        if let Some(name) = name {
+            builder = builder.name(name);
         }
-        if let Some(value) = password {
-            builder = builder.password(value);
+        if let Some(key) = key {
+            builder = builder.key(key);
         }
-        if let Some(value) = key {
-            builder = builder.key(value);
+        if let Some(user) = user {
+            builder = builder.user(user);
+        }
+        if let Some(password) = password {
+            builder = builder.password(password);
         }
 
         let service = builder.build()?;
+        Ok(Self(service))
+    }
+
+    /// Create a new service client using credentials from environment variables.
+    #[classmethod]
+    #[pyo3(signature = (base, *, name=None))]
+    fn from_env(
+        _cls: &Bound<'_, pyo3::types::PyType>,
+        base: &str,
+        name: Option<&str>,
+    ) -> PyResult<Self> {
+        let mut builder = bugzilla::Bugzilla::builder(base)?;
+
+        if let Some(name) = name {
+            builder = builder.name(name);
+        }
+
+        let service = builder.from_env()?.build()?;
         Ok(Self(service))
     }
 

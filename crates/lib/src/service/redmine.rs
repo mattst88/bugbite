@@ -104,8 +104,33 @@ pub struct ServiceBuilder {
 }
 
 impl ServiceBuilder {
+    /// Create a new Redmine service builder.
+    pub fn name(mut self, value: &str) -> Self {
+        self.config.name = value.to_string();
+        self
+    }
+
+    /// Set the client parameters for the service.
     pub fn client(mut self, value: ClientParameters) -> Self {
         self.config.client.merge(value);
+        self
+    }
+
+    /// Set the user for the service.
+    pub fn user(mut self, value: &str) -> Self {
+        self.config.auth.user = Some(value.to_string());
+        self
+    }
+
+    /// Set the user's password for the service.
+    pub fn password(mut self, value: &str) -> Self {
+        self.config.auth.password = Some(value.to_string());
+        self
+    }
+
+    /// Set the API key for the service.
+    pub fn key(mut self, value: &str) -> Self {
+        self.config.auth.key = Some(value.to_string());
         self
     }
 

@@ -24,9 +24,50 @@ impl TryFrom<bugbite::service::redmine::ServiceBuilder> for Redmine {
 
 #[pymethods]
 impl Redmine {
+    /// Create a new service client.
     #[new]
-    fn new(base: &str) -> PyResult<Self> {
-        let service = redmine::Redmine::new(base)?;
+    #[pyo3(signature = (base, *, name=None, key=None, user=None, password=None))]
+    fn new(
+        base: &str,
+        name: Option<&str>,
+        key: Option<&str>,
+        user: Option<&str>,
+        password: Option<&str>,
+    ) -> PyResult<Self> {
+        let mut builder = redmine::Redmine::builder(base)?;
+
+        if let Some(name) = name {
+            builder = builder.name(name);
+        }
+        if let Some(key) = key {
+            builder = builder.key(key);
+        }
+        if let Some(user) = user {
+            builder = builder.user(user);
+        }
+        if let Some(password) = password {
+            builder = builder.password(password);
+        }
+
+        let service = builder.build()?;
+        Ok(Self(service))
+    }
+
+    /// Create a new service client using credentials from environment variables.
+    #[classmethod]
+    #[pyo3(signature = (base, *, name=None))]
+    fn from_env(
+        _cls: &Bound<'_, pyo3::types::PyType>,
+        base: &str,
+        name: Option<&str>,
+    ) -> PyResult<Self> {
+        let mut builder = redmine::Redmine::builder(base)?;
+
+        if let Some(name) = name {
+            builder = builder.name(name);
+        }
+
+        let service = builder.from_env()?.build()?;
         Ok(Self(service))
     }
 
