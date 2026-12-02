@@ -131,6 +131,12 @@ impl ServiceBuilder {
         self
     }
 
+    /// Set the API key for the service.
+    pub fn key(mut self, value: &str) -> Self {
+        self.config.auth.key = Some(value.to_string());
+        self
+    }
+
     /// Create a new service.
     pub fn build(self) -> crate::Result<Bugzilla> {
         let client = self.config.client.build()?;

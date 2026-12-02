@@ -25,8 +25,26 @@ impl TryFrom<bugbite::service::bugzilla::ServiceBuilder> for Bugzilla {
 #[pymethods]
 impl Bugzilla {
     #[new]
-    fn new(base: &str) -> PyResult<Self> {
-        let service = bugzilla::Bugzilla::new(base)?;
+    #[pyo3(signature = (base, *, user=None, password=None, key=None))]
+    fn new(
+        base: &str,
+        user: Option<&str>,
+        password: Option<&str>,
+        key: Option<&str>,
+    ) -> PyResult<Self> {
+        let mut builder = bugzilla::Bugzilla::builder(base)?;
+
+        if let Some(value) = user {
+            builder = builder.user(value);
+        }
+        if let Some(value) = password {
+            builder = builder.password(value);
+        }
+        if let Some(value) = key {
+            builder = builder.key(value);
+        }
+
+        let service = builder.build()?;
         Ok(Self(service))
     }
 
