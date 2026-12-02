@@ -190,3 +190,44 @@ impl ClientParameters {
             .map_err(|e| Error::InvalidValue(format!("failed creating client: {e}")))
     }
 }
+
+/// Service authentication information.
+#[derive(Deserialize, Serialize, Debug, Default, Clone, PartialEq)]
+pub struct Authentication {
+    /// API key
+    pub key: Option<String>,
+    pub user: Option<String>,
+    pub password: Option<String>,
+}
+
+impl Authentication {
+    /// Load authentication fields from `<PREFIX>_*` environment variables.
+    pub fn from_env(prefix: &str) -> crate::Result<Self> {
+        let auth = config::Config::builder()
+            .add_source(config::Environment::with_prefix(prefix).ignore_empty(true))
+            .build()?
+            .try_deserialize()?;
+        Ok(auth)
+    }
+
+    /// Populate unset fields from `BUGBITE_<NAME>_*` and `BUGBITE_<SERVICE>_*` env vars.
+    pub fn merge_env(&mut self, service: ServiceKind, name: &str) -> crate::Result<()> {
+        if !name.is_empty() {
+            let conn = name.to_uppercase().replace('-', "_");
+            self.merge(Self::from_env(&format!("BUGBITE_{conn}"))?);
+        }
+
+        let service = service.as_ref().to_uppercase().replace('-', "_");
+        self.merge(Self::from_env(&format!("BUGBITE_{service}"))?);
+
+        Ok(())
+    }
+}
+
+impl Merge for Authentication {
+    fn merge(&mut self, other: Self) {
+        self.key = self.key.take().or(other.key);
+        self.user = self.user.take().or(other.user);
+        self.password = self.password.take().or(other.password);
+    }
+}

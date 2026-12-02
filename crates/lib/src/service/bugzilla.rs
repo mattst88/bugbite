@@ -14,6 +14,7 @@ use url::Url;
 use crate::Error;
 use crate::traits::{Api, JsonResponse, Merge, ParseResponse, WebClient, WebService};
 
+pub use super::Authentication;
 use super::{ClientParameters, ServiceKind};
 
 mod objects;
@@ -30,34 +31,6 @@ pub(crate) static UNSET_VALUES: LazyLock<HashSet<String>> = LazyLock::new(|| {
         .map(|s| s.to_string())
         .collect()
 });
-
-#[derive(Deserialize, Serialize, Debug, Default, Clone, PartialEq)]
-/// Bugzilla authentication information.
-pub struct Authentication {
-    /// API key
-    pub key: Option<String>,
-    pub user: Option<String>,
-    pub password: Option<String>,
-}
-
-impl Authentication {
-    /// Load authentication fields from environment variables.
-    pub fn from_env(prefix: &str) -> crate::Result<Self> {
-        let auth = config::Config::builder()
-            .add_source(config::Environment::with_prefix(prefix).ignore_empty(true))
-            .build()?
-            .try_deserialize()?;
-        Ok(auth)
-    }
-}
-
-impl Merge for Authentication {
-    fn merge(&mut self, other: Self) {
-        self.key = self.key.take().or(other.key);
-        self.user = self.user.take().or(other.user);
-        self.password = self.password.take().or(other.password);
-    }
-}
 
 // TODO: improve API for setting user info on config creation
 /// Bugzilla service config.
@@ -157,20 +130,10 @@ impl ServiceBuilder {
     }
 
     /// Populate unset authentication fields from environment variables.
-    ///
-    /// Checks `BUGBITE_<NAME>_*` first (if a connection name is set), falling back to
-    /// `BUGBITE_BUGZILLA_*`.
     pub fn from_env(mut self) -> crate::Result<Self> {
-        if !self.config.name.is_empty() {
-            let connection = self.config.name.to_uppercase().replace('-', "_");
-            let prefix = format!("BUGBITE_{connection}");
-            self.config.auth.merge(Authentication::from_env(&prefix)?);
-        }
-
         self.config
             .auth
-            .merge(Authentication::from_env("BUGBITE_BUGZILLA")?);
-
+            .merge_env(self.config.kind(), &self.config.name)?;
         Ok(self)
     }
 
