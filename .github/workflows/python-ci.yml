@@ -34,8 +34,24 @@ jobs:
         id: versions
         run: .ci/python-versions crates/python/pyproject.toml
 
+  lint:
+    name: lint and format
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7.0.1
+
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v10.4.0
+
+      - name: Run ruff check
+        run: uvx ruff check crates/python .ci/python-versions
+
+      - name: Run ruff format check
+        run: uvx ruff format --check crates/python .ci/python-versions
+
   test:
-    name: Build & Test (${{ matrix.os }}, Python ${{ matrix.python-version }})
+    name: build and test (${{ matrix.os }}, Python ${{ matrix.python-version }})
     needs: python-versions
     runs-on: ${{ matrix.os }}
     strategy:
