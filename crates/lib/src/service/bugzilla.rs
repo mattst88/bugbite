@@ -40,6 +40,17 @@ pub struct Authentication {
     pub password: Option<String>,
 }
 
+impl Authentication {
+    /// Load authentication fields from `BUGBITE_BUGZILLA_*` environment variables.
+    pub fn from_env() -> crate::Result<Self> {
+        let auth = config::Config::builder()
+            .add_source(config::Environment::with_prefix("BUGBITE_BUGZILLA"))
+            .build()?
+            .try_deserialize()?;
+        Ok(auth)
+    }
+}
+
 // TODO: improve API for setting user info on config creation
 /// Bugzilla service config.
 #[derive(Deserialize, Serialize, Debug, Clone, PartialEq)]
@@ -135,6 +146,15 @@ impl ServiceBuilder {
     pub fn key(mut self, value: &str) -> Self {
         self.config.auth.key = Some(value.to_string());
         self
+    }
+
+    /// Populate unset authentication fields from environment variables.
+    pub fn from_env(mut self) -> crate::Result<Self> {
+        let env_auth = Authentication::from_env()?;
+        self.config.auth.key = self.config.auth.key.or(env_auth.key);
+        self.config.auth.user = self.config.auth.user.or(env_auth.user);
+        self.config.auth.password = self.config.auth.password.or(env_auth.password);
+        Ok(self)
     }
 
     /// Create a new service.

@@ -64,3 +64,9 @@ impl From<url::ParseError> for Error {
         Error::InvalidUrl(e)
     }
 }
+
+impl From<config::ConfigError> for Error {
+    fn from(e: config::ConfigError) -> Self {
+        Self::Config(e.to_string())
+    }
+}
