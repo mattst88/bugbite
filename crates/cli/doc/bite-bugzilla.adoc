@@ -22,13 +22,13 @@ include::{docdir}/common/service-options.adoc[]
 
 == Environment variables
 
-*BUGBITE_KEY*::
+*BUGBITE_BUGZILLA_KEY*::
 	Set the API key for service access.
 
-*BUGBITE_USER*::
+*BUGBITE_BUGZILLA_USER*::
 	Set the username for service access.
 
-*BUGBITE_PASSWORD*::
+*BUGBITE_BUGZILLA_PASSWORD*::
 	Set the password for service access.
 
 == Subcommands
