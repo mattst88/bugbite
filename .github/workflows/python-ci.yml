@@ -82,12 +82,12 @@ jobs:
       - name: Cache Cargo dependencies
         uses: Swatinem/rust-cache@v2.9.3
 
-      - name: Run tests
-        run: uvx --with tox-uv tox -c crates/python -e py
-
-      - name: Build wheel for integration tests
+      - name: Build wheel for tests
         if: matrix.python-version == needs.python-versions.outputs.latest
         run: uv build --wheel --out-dir dist crates/python
+
+      - name: Run tests
+        run: uvx --with tox-uv tox -c crates/python -e py --installpkg dist/*.whl
 
       - name: Upload wheel
         if: matrix.python-version == needs.python-versions.outputs.latest
