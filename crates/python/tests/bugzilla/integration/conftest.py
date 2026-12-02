@@ -1,5 +1,5 @@
 import pytest
-from bugbite.service.bugzilla import Bugzilla
+from bugbite.bugzilla import Bugzilla
 
 BASE = "http://127.0.0.1:8080/"
 USER = "bugbite@bugbite.test"
