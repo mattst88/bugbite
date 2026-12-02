@@ -84,6 +84,8 @@ jobs:
 
       - name: Build wheel for tests
         if: matrix.python-version == needs.python-versions.outputs.latest
+        env:
+          CARGO_TERM_COLOR: always
         run: uv build --wheel --out-dir dist crates/python
 
       - name: Run tests
