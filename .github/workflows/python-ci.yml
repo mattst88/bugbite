@@ -88,6 +88,8 @@ jobs:
         run: uv build --wheel --out-dir dist crates/python
 
       - name: Run tests
+        env:
+          FORCE_COLOR: "1"
         run: uvx --with tox-uv tox -c crates/python -e py --installpkg dist/*.whl
 
       - name: Upload wheel
@@ -129,6 +131,8 @@ jobs:
         uses: Swatinem/rust-cache@v2.9.3
 
       - name: Run tests
+        env:
+          FORCE_COLOR: "1"
         run: uvx --with tox-uv tox -c crates/python -e py
 
   integration:
@@ -156,6 +160,8 @@ jobs:
           path: dist
 
       - name: Run ${{ matrix.service }} integration tests
+        env:
+          FORCE_COLOR: "1"
         run: |
           docker compose -f docker/${{ matrix.service }}.yml up --wait
           uvx --with tox-uv tox -c crates/python --installpkg dist/*.whl -e ${{ matrix.service }}
