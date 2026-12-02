@@ -20,21 +20,6 @@ include::{docdir}/common/global-options.adoc[]
 
 include::{docdir}/common/service-options.adoc[]
 
-== Environment variables
-
-Connection-specific variables (`BUGBITE_<CONNECTION>_*`) take precedence over
-service-wide variables (`BUGBITE_<SERVICE>_*`), where `<CONNECTION>` and
-`<SERVICE>` are uppercased with hyphens replaced by underscores.
-
-*BUGBITE_<CONNECTION>_KEY*, *BUGBITE_<SERVICE>_KEY*::
-    Set the API key for service access.
-
-*BUGBITE_<CONNECTION>_USER*, *BUGBITE_<SERVICE>_USER*::
-    Set the username for service access.
-
-*BUGBITE_<CONNECTION>_PASSWORD*, *BUGBITE_<SERVICE>_PASSWORD*::
-    Set the password for service access.
-
 == Subcommands
 
 linkcmd:bite-redmine-get[1]::

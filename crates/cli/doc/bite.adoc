@@ -28,8 +28,23 @@ include::{docdir}/common/global-options.adoc[]
 
 == Environment variables
 
+Connection-specific variables (`BUGBITE_<CONNECTION>_*`) take precedence over
+service-wide variables (`BUGBITE_<SERVICE>_*`), where `<CONNECTION>` and
+`<SERVICE>` are uppercased with hyphens replaced by underscores. For example, a
+Bugzilla connection named `gentoo` checks `BUGBITE_GENTOO_KEY` first, then falls
+back to `BUGBITE_BUGZILLA_KEY`.
+
 *BUGBITE_CONNECTION*::
     Select a service connection to use.
+
+*BUGBITE_<CONNECTION>_KEY*, *BUGBITE_<SERVICE>_KEY*::
+    Set the API key for service access.
+
+*BUGBITE_<CONNECTION>_USER*, *BUGBITE_<SERVICE>_USER*::
+    Set the username for service access.
+
+*BUGBITE_<CONNECTION>_PASSWORD*, *BUGBITE_<SERVICE>_PASSWORD*::
+    Set the password for service access.
 
 == Subcommands
 
