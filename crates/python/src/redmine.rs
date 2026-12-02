@@ -3,9 +3,9 @@ use bugbite::service::redmine;
 use bugbite::traits::RequestSend;
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
+use pyo3_async_runtimes::tokio::future_into_py;
 
 use crate::traits::ToStr;
-use crate::utils::tokio;
 
 mod objects;
 pub(crate) use objects::*;
@@ -71,16 +71,22 @@ impl Redmine {
         Ok(Self(service))
     }
 
-    #[pyo3(signature = (ids, *, comments=None))]
-    fn get(&self, ids: Vec<u64>, comments: Option<bool>) -> PyResult<Vec<Issue>> {
-        tokio().block_on(async {
-            let issues = self
-                .0
+    #[pyo3(signature = (*ids, comments=false))]
+    fn get<'py>(
+        &self,
+        py: Python<'py>,
+        ids: Vec<u64>,
+        comments: bool,
+    ) -> PyResult<Bound<'py, PyAny>> {
+        let service = self.0.clone();
+        future_into_py(py, async move {
+            service
                 .get(ids)
-                .comments(comments.unwrap_or_default())
+                .comments(comments)
                 .send()
-                .await?;
-            Ok(issues.into_iter().map(Into::into).collect())
+                .await
+                .map(|x| x.into_iter().map(Issue::from).collect::<Vec<_>>())
+                .map_err(Into::into)
         })
     }
 
