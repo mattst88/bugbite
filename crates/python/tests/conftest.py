@@ -25,7 +25,7 @@ def pytest_collection_modifyitems(config, items):
 
         # Skip any integration-marked test unless its marker was explicitly passed via -m
         for name in INTEGRATION_MARKERS:
-            if name in item.keywords and name not in markexpr:
+            if item.get_closest_marker(name) is not None and name not in markexpr:
                 item.add_marker(
                     pytest.mark.skip(reason=f"need -m {name} option to run")
                 )
