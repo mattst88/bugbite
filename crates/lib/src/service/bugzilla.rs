@@ -42,12 +42,20 @@ pub struct Authentication {
 
 impl Authentication {
     /// Load authentication fields from `BUGBITE_BUGZILLA_*` environment variables.
-    pub fn from_env() -> crate::Result<Self> {
+    pub fn from_env(prefix: &str) -> crate::Result<Self> {
         let auth = config::Config::builder()
-            .add_source(config::Environment::with_prefix("BUGBITE_BUGZILLA"))
+            .add_source(config::Environment::with_prefix(prefix).ignore_empty(true))
             .build()?
             .try_deserialize()?;
         Ok(auth)
+    }
+}
+
+impl Merge for Authentication {
+    fn merge(&mut self, other: Self) {
+        self.key = self.key.take().or(other.key);
+        self.user = self.user.take().or(other.user);
+        self.password = self.password.take().or(other.password);
     }
 }
 
@@ -149,11 +157,20 @@ impl ServiceBuilder {
     }
 
     /// Populate unset authentication fields from environment variables.
+    ///
+    /// Checks `BUGBITE_<NAME>_*` first (if a connection name is set), falling back to
+    /// `BUGBITE_BUGZILLA_*`.
     pub fn from_env(mut self) -> crate::Result<Self> {
-        let env_auth = Authentication::from_env()?;
-        self.config.auth.key = self.config.auth.key.or(env_auth.key);
-        self.config.auth.user = self.config.auth.user.or(env_auth.user);
-        self.config.auth.password = self.config.auth.password.or(env_auth.password);
+        if !self.config.name.is_empty() {
+            let connection = self.config.name.to_uppercase().replace('-', "_");
+            let prefix = format!("BUGBITE_{connection}");
+            self.config.auth.merge(Authentication::from_env(&prefix)?);
+        }
+
+        self.config
+            .auth
+            .merge(Authentication::from_env("BUGBITE_BUGZILLA")?);
+
         Ok(self)
     }
 
