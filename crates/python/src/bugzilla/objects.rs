@@ -150,6 +150,11 @@ impl Bug {
     }
 
     #[getter]
+    fn description(&self) -> Option<&str> {
+        self.0.description()
+    }
+
+    #[getter]
     fn history(&self) -> Vec<Event> {
         self.0.history.clone().into_iter().map(Into::into).collect()
     }

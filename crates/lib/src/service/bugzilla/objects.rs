@@ -372,6 +372,14 @@ impl Bug {
         let history = self.history.iter().map(BugUpdate::Event);
         comments.chain(history).sorted()
     }
+
+    /// Return the bug's initial description (comment 0), if comments have been loaded.
+    pub fn description(&self) -> Option<&str> {
+        self.comments
+            .first()
+            .filter(|c| c.count == 0)
+            .map(|c| c.text.as_str())
+    }
 }
 
 impl RenderSearch<BugField> for Bug {
