@@ -1,10 +1,12 @@
 use bugbite::error::python::BugbiteError;
 use bugbite::service::redmine;
 use bugbite::traits::RequestSend;
+use itertools::Itertools;
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
 use pyo3_async_runtimes::tokio::future_into_py;
 
+use crate::args::ItemId;
 use crate::traits::ToStr;
 
 mod objects;
@@ -75,9 +77,15 @@ impl Redmine {
     fn get<'py>(
         &self,
         py: Python<'py>,
-        ids: Vec<u64>,
+        ids: Vec<ItemId>,
         comments: bool,
     ) -> PyResult<Bound<'py, PyAny>> {
+        let ids: Vec<u64> = ids
+            .into_iter()
+            .map(Vec::<u64>::try_from)
+            .flatten_ok()
+            .try_collect()?;
+
         let service = self.0.clone();
         future_into_py(py, async move {
             service

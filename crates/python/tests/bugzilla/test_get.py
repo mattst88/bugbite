@@ -24,31 +24,29 @@ async def test_invalid_response(server, client):
         await client.get(1)
 
 
-@pytest.mark.parametrize("bug_id", [1, "1", [1], ["1"]], ids=repr)
-async def test_get_single(server, client, bug_id):
+@pytest.mark.parametrize("id", [1, "1", [1], ["1"]], ids=repr)
+async def test_get_single(server, client, id):
     server.respond_one(200, "bugzilla/get/single-bug.json")
-    bugs = await client.get(bug_id)
-    assert len(bugs) == 1
-    assert bugs[0].id == 1
+    (bug,) = await client.get(id)
+    assert bug.id == 1
 
 
-@pytest.mark.parametrize("bug_id", [1, "1", [1], ["1"]], ids=repr)
-def test_get_single_sync(server, client_sync, bug_id):
+@pytest.mark.parametrize("id", [1, "1", [1], ["1"]], ids=repr)
+def test_get_single_sync(server, client_sync, id):
     server.respond_one(200, "bugzilla/get/single-bug.json")
-    bugs = client_sync.get(bug_id)
-    assert len(bugs) == 1
-    assert bugs[0].id == 1
+    (bug,) = client_sync.get(id)
+    assert bug.id == 1
 
 
 async def test_get_multiple(server, client):
     server.respond_one(200, "bugzilla/get/multiple-bugs.json")
-    bug_ids = [12345, 23456, 34567]
-    bugs = await client.get(bug_ids)
-    assert [x.id for x in bugs] == bug_ids
+    ids = [12345, 23456, 34567]
+    bugs = await client.get(ids)
+    assert [x.id for x in bugs] == ids
 
 
 async def test_get_multiple_sync(server, client_sync):
     server.respond_one(200, "bugzilla/get/multiple-bugs.json")
-    bug_ids = [12345, 23456, 34567]
-    bugs = client_sync.get(bug_ids)
-    assert [x.id for x in bugs] == bug_ids
+    ids = [12345, 23456, 34567]
+    bugs = client_sync.get(ids)
+    assert [x.id for x in bugs] == ids

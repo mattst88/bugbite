@@ -31,6 +31,19 @@ impl IntoIterator for ItemId {
     }
 }
 
+impl TryFrom<ItemId> for Vec<u64> {
+    type Error = std::num::ParseIntError;
+
+    fn try_from(value: ItemId) -> Result<Self, Self::Error> {
+        match value {
+            ItemId::Int(id) => Ok(vec![id]),
+            ItemId::Str(id) => Ok(vec![id.parse()?]),
+            ItemId::ManyInts(ids) => Ok(ids),
+            ItemId::ManyStrs(ids) => ids.into_iter().map(|id| id.parse()).collect(),
+        }
+    }
+}
+
 /// Accepts either a single string or a sequence of strings from Python.
 #[derive(FromPyObject)]
 pub(crate) enum StrOrList {
