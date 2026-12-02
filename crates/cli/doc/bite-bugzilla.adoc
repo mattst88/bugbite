@@ -22,14 +22,18 @@ include::{docdir}/common/service-options.adoc[]
 
 == Environment variables
 
-*BUGBITE_BUGZILLA_KEY*::
-	Set the API key for service access.
+Connection-specific variables (`BUGBITE_<CONNECTION>_*`) take precedence over
+service-wide variables (`BUGBITE_<SERVICE>_*`), where `<CONNECTION>` and
+`<SERVICE>` are uppercased with hyphens replaced by underscores.
 
-*BUGBITE_BUGZILLA_USER*::
-	Set the username for service access.
+*BUGBITE_<CONNECTION>_KEY*, *BUGBITE_<SERVICE>_KEY*::
+    Set the API key for service access.
 
-*BUGBITE_BUGZILLA_PASSWORD*::
-	Set the password for service access.
+*BUGBITE_<CONNECTION>_USER*, *BUGBITE_<SERVICE>_USER*::
+    Set the username for service access.
+
+*BUGBITE_<CONNECTION>_PASSWORD*, *BUGBITE_<SERVICE>_PASSWORD*::
+    Set the password for service access.
 
 == Subcommands
 
