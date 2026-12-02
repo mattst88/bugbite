@@ -59,6 +59,18 @@ Rails.application.config.after_initialize do
         project.save!
         $stderr.puts "====== TEST PROJECT CREATED ======"
       end
+
+      # create a default issue
+      if ActiveRecord::Base.connection.table_exists?('issues') && project.issues.empty?
+        Issue.create!(
+          project: project,
+          author: User.active.first,
+          tracker: project.trackers.first,
+          subject: 'Default integration test issue',
+          description: 'Seeded issue for bugbite integration tests'
+        )
+        $stderr.puts "====== TEST ISSUE CREATED ======"
+      end
     end
   rescue => e
     $stderr.puts "User injection deferred or encountered an error: #{e.message}"
