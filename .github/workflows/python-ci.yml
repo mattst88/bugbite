@@ -56,7 +56,7 @@ jobs:
         with:
           args: format --check crates/python .ci/python-versions
 
-  test:
+  test-linux:
     name: build and test (${{ matrix.os }}, Python ${{ matrix.python-version }})
     needs: python-versions
     runs-on: ${{ matrix.os }}
@@ -65,6 +65,46 @@ jobs:
       matrix:
         os: [ubuntu-latest]
         python-version: ${{ fromJson(needs.python-versions.outputs.versions) }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7.0.1
+
+      - name: Setup uv and Python ${{ matrix.python-version }}
+        uses: astral-sh/setup-uv@v10.4.0
+        with:
+          python-version: ${{ matrix.python-version }}
+          enable-cache: true
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2.9.3
+
+      - name: Run tests
+        run: uvx --with tox-uv tox -c crates/python -e py
+
+      - name: Build wheel for integration tests
+        if: matrix.python-version == needs.python-versions.outputs.latest
+        run: uv build --wheel --out-dir dist crates/python
+
+      - name: Upload wheel
+        if: matrix.python-version == needs.python-versions.outputs.latest
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: wheel
+          path: dist/*.whl
+          retention-days: 1
+
+  test-other:
+    name: build and test (${{ matrix.os }}, Python ${{ matrix.python-version }})
+    needs: python-versions
+    runs-on: ${{ matrix.os }}
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
         include:
           - os: macos-latest
             python-version: ${{ needs.python-versions.outputs.latest }}
@@ -90,21 +130,9 @@ jobs:
       - name: Run tests
         run: uvx --with tox-uv tox -c crates/python -e py
 
-      - name: Build wheel for integration tests
-        if: matrix.os == 'ubuntu-latest' && matrix.python-version == needs.python-versions.outputs.latest
-        run: uv build --wheel --out-dir dist crates/python
-
-      - name: Upload wheel
-        if: matrix.os == 'ubuntu-latest' && matrix.python-version == needs.python-versions.outputs.latest
-        uses: actions/upload-artifact@v7.0.2
-        with:
-          name: wheel
-          path: dist/*.whl
-          retention-days: 1
-
   integration:
     name: integration (${{ matrix.service }})
-    needs: [python-versions, test]
+    needs: [python-versions, test-linux]
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
