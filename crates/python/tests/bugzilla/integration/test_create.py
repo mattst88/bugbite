@@ -13,7 +13,7 @@ async def test_create_bug(client):
     assert bug_id > 0
 
     # request created bug and verify fields
-    (bug,) = await client.get(bug_id)
+    (bug,) = await client.get(bug_id, comments=True)
     assert bug.id == bug_id
     for field, value in kwargs.items():
         assert getattr(bug, field) == value
