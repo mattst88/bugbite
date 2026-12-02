@@ -8,6 +8,7 @@ on:
       - "Cargo.lock"
       - "crates/bugbite/**"
       - "crates/python/**"
+      - "docker/*"
       - ".ci/python-versions"
       - ".github/workflows/python-ci.yml"
   pull_request:
