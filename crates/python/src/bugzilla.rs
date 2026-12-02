@@ -5,6 +5,7 @@ use pyo3::prelude::*;
 use pyo3::types::PyDict;
 use pyo3_async_runtimes::tokio::future_into_py;
 
+use crate::args::{ItemId, StrOrList};
 use crate::traits::ToStr;
 
 mod objects;
@@ -149,10 +150,10 @@ impl Bugzilla {
         py: Python<'py>,
         alias: Option<StrOrList>,
         assignee: Option<String>,
-        blocks: Option<BugIdArg>,
+        blocks: Option<ItemId>,
         cc: Option<StrOrList>,
         component: Option<String>,
-        depends: Option<BugIdArg>,
+        depends: Option<ItemId>,
         description: Option<String>,
         groups: Option<StrOrList>,
         keywords: Option<StrOrList>,
@@ -235,7 +236,7 @@ impl Bugzilla {
     fn get<'py>(
         &self,
         py: Python<'py>,
-        ids: Vec<BugIdArg>,
+        ids: Vec<ItemId>,
         comments: bool,
         history: bool,
     ) -> PyResult<Bound<'py, PyAny>> {

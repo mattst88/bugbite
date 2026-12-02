@@ -1,6 +1,7 @@
 use bugbite::error::python::BugbiteError;
 use pyo3::prelude::*;
 
+mod args;
 mod bugzilla;
 mod config;
 mod macros;
