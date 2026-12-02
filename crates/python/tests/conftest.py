@@ -4,8 +4,10 @@ from pathlib import Path
 import pytest
 from pytest_httpserver import HTTPServer
 
+# TODO: dynamically create this list by exposing ServiceKind in bindings
 INTEGRATION_MARKERS = {
     "bugzilla": "integration tests requiring a running Bugzilla container",
+    "redmine": "integration tests requiring a running Redmine container",
 }
 
 

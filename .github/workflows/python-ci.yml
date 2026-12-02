@@ -108,7 +108,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        service: [bugzilla]
+        service: [bugzilla, redmine]
     steps:
       - name: Checkout code
         uses: actions/checkout@v7.0.1
