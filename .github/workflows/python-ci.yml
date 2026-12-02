@@ -8,6 +8,7 @@ on:
       - "Cargo.lock"
       - "crates/bugbite/**"
       - "crates/python/**"
+      - ".ci/python-versions"
       - ".github/workflows/python-ci.yml"
   pull_request:
     paths:
@@ -20,24 +21,39 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  python-versions:
+    runs-on: ubuntu-latest
+    outputs:
+      versions: ${{ steps.versions.outputs.versions }}
+      latest: ${{ steps.versions.outputs.latest }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7.0.1
+
+      - name: Get and validate supported Python versions
+        id: versions
+        run: .ci/python-versions
+
   test:
     name: Build & Test (${{ matrix.os }}, Python ${{ matrix.python-version }})
+    needs: python-versions
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest]
-        python-version: ["3.12", "3.13", "3.14", "3.15"]
+        python-version: ${{ fromJson(needs.python-versions.outputs.versions) }}
         include:
           - os: macos-latest
-            python-version: "3.15"
+            python-version: ${{ needs.python-versions.outputs.latest }}
           - os: windows-latest
-            python-version: "3.15"
+            python-version: ${{ needs.python-versions.outputs.latest }}
 
     steps:
-      - uses: actions/checkout@v7.0.1
+      - name: Checkout code
+        uses: actions/checkout@v7.0.1
 
-      - name: Install uv and Python
+      - name: Setup uv and Python ${{ matrix.python-version }}
         uses: astral-sh/setup-uv@v10.4.0
         with:
           python-version: ${{ matrix.python-version }}

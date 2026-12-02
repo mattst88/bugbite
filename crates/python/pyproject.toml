@@ -7,6 +7,14 @@ name = "bugbite"
 description = "python bindings for bugbite"
 authors = [{name = "Tim Harder", email = "radhermit@gmail.com"}]
 requires-python = ">=3.12"
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Programming Language :: Python :: 3.15",
+]
 keywords = ["bugs"]
 license = {text = "MIT"}
 dynamic = ["version"]
