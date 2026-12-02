@@ -33,8 +33,8 @@ services:
       exec /docker-entrypoint.sh rails server
       "
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost"]
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:3000"]
       interval: 5s
       timeout: 5s
-      retries: 6
-      start_period: 10s
+      retries: 10
+      start_period: 30s
