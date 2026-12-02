@@ -66,5 +66,10 @@ jobs:
         uses: Swatinem/rust-cache@v2.9.3
 
       - name: Run tests
-        working-directory: crates/python
-        run: uvx --with tox-uv tox -e py
+        run: uvx --with tox-uv tox -c crates/python -e py
+
+      - name: Run Bugzilla integration tests
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == needs.python-versions.outputs.latest
+        run: |
+          docker compose -f docker/bugzilla.yml up --wait
+          uvx --with tox-uv tox -c crates/python -e bugzilla
