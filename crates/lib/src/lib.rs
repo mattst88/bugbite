@@ -13,6 +13,7 @@ pub mod time;
 pub mod tls;
 pub mod traits;
 pub mod utils;
+pub mod version;
 
 pub use self::error::Error;
 
