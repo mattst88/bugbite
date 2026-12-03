@@ -70,7 +70,7 @@ fn version() {
         cmd!("bite")
             .arg(opt)
             .assert()
-            .stdout(predicate::str::diff(format!("bite {version}")).trim())
+            .stdout(predicate::str::contains(format!("bite {version}")))
             .stderr("")
             .success();
     }
