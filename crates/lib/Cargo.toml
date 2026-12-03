@@ -44,7 +44,7 @@ futures-util = "0.3.34"
 infer = "0.22.0"
 indexmap = { version = "2.14.2", features = ["serde"] }
 itertools = "0.15.0"
-jiff = { version = "1.0.3", features = ["serde"] }
+jiff = { version = "1.1.0", features = ["serde"] }
 ordered-multimap = "0.7.3"
 regex = "1.13.2"
 serde = { version = "1.0.229", features = ["derive"] }
