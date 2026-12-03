@@ -149,7 +149,7 @@ impl Merge for ClientParameters {
 
 impl ClientParameters {
     fn build(&self) -> crate::Result<reqwest::Client> {
-        let mut builder = reqwest::Client::builder()
+        let mut builder = crate::tls::client_builder()
             // TODO: switch to cookie_provider() once cookie (de)serialization is supported
             .cookie_store(true)
             .danger_accept_invalid_certs(self.insecure.unwrap_or_default())
@@ -157,18 +157,6 @@ impl ClientParameters {
             .pool_max_idle_per_host(self.concurrent.unwrap_or(3))
             .timeout(Duration::from_secs_f64(self.timeout.unwrap_or(30.0)))
             .user_agent(USER_AGENT);
-
-        // use rustls by default if it's selected
-        #[cfg(feature = "rustls")]
-        {
-            builder = builder.use_rustls_tls();
-        }
-
-        // use native-tls if rustls isn't selected
-        #[cfg(all(feature = "native-tls", not(feature = "rustls")))]
-        {
-            builder = builder.use_native_tls();
-        }
 
         if let Some(proxy) = &self.proxy {
             let proxy = reqwest::Proxy::all(proxy)
