@@ -44,7 +44,8 @@ fn enable_logging(cmd: &Command) {
 #[derive(Parser, Debug)]
 #[command(
     name = env!("CARGO_BIN_NAME"),
-    version,
+    version = bugbite::version::SHORT,
+    long_version = bugbite::version::LONG,
     about = "command line tool for mangling bugs, issues, and tickets",
     disable_help_subcommand = true,
     help_template = wrapped_doc!("
