@@ -4,6 +4,33 @@ use pyo3::exceptions::PyTypeError;
 use pyo3::prelude::*;
 use pyo3::types::PyBool;
 
+/// Accepts either a single value or a sequence of values from Python.
+#[derive(FromPyObject)]
+pub(crate) enum OneOrMany<T> {
+    /// A single value.
+    Single(T),
+    /// A sequence of values.
+    Many(Vec<T>),
+}
+
+impl<T> From<OneOrMany<T>> for Vec<T> {
+    fn from(value: OneOrMany<T>) -> Self {
+        match value {
+            OneOrMany::Single(item) => vec![item],
+            OneOrMany::Many(items) => items,
+        }
+    }
+}
+
+impl<T> IntoIterator for OneOrMany<T> {
+    type Item = T;
+    type IntoIter = std::vec::IntoIter<T>;
+
+    fn into_iter(self) -> Self::IntoIter {
+        Vec::from(self).into_iter()
+    }
+}
+
 /// A single item identifier, either numeric (`123`) or string/alias (`"123"`).
 pub(crate) enum ItemId {
     /// A numeric ID (e.g., `123`).
@@ -49,33 +76,24 @@ impl TryFrom<ItemId> for u64 {
     }
 }
 
-/// A single item identifier or sequence of identifiers.
-///
-/// Supports numeric IDs (`123`), string IDs/aliases (`"123"` or `"tracker-alias"`),
-/// or homogeneous/mixed sequences of either (`[123, 456]`, `["123", "456"]`, or `[123, "456"]`).
-#[derive(FromPyObject)]
-pub(crate) enum ItemIds {
-    /// A single identifier (`123` or `"123"`).
-    Single(ItemId),
-    /// A sequence of identifiers (`[123, "456"]`).
-    Multiple(Vec<ItemId>),
-}
-
-impl From<ItemIds> for Vec<String> {
-    fn from(value: ItemIds) -> Self {
-        match value {
-            ItemIds::Single(id) => vec![id.into()],
-            ItemIds::Multiple(ids) => ids.into_iter().map(Into::into).collect(),
+impl std::fmt::Display for ItemId {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Int(id) => write!(f, "{id}"),
+            Self::Str(id) => f.write_str(id),
         }
     }
 }
 
-impl IntoIterator for ItemIds {
-    type Item = String;
-    type IntoIter = std::vec::IntoIter<String>;
+/// One or more item identifiers (`int | str | Sequence[int | str]`).
+pub(crate) type ItemIds = OneOrMany<ItemId>;
 
-    fn into_iter(self) -> Self::IntoIter {
-        Vec::<String>::from(self).into_iter()
+/// One or more strings (`str | Sequence[str]`).
+pub(crate) type Strings = OneOrMany<String>;
+
+impl From<ItemIds> for Vec<String> {
+    fn from(value: ItemIds) -> Self {
+        value.into_iter().map(Into::into).collect()
     }
 }
 
@@ -83,36 +101,6 @@ impl TryFrom<ItemIds> for Vec<u64> {
     type Error = ParseIntError;
 
     fn try_from(value: ItemIds) -> Result<Self, Self::Error> {
-        match value {
-            ItemIds::Single(id) => Ok(vec![id.try_into()?]),
-            ItemIds::Multiple(ids) => ids.into_iter().map(TryInto::try_into).collect(),
-        }
-    }
-}
-
-/// Accepts either a single string or a sequence of strings from Python.
-#[derive(FromPyObject)]
-pub(crate) enum StrOrList {
-    /// A single string (e.g., `"open"`).
-    Single(String),
-    /// A sequence of strings (e.g., `["open", "closed"]`).
-    Multiple(Vec<String>),
-}
-
-impl From<StrOrList> for Vec<String> {
-    fn from(value: StrOrList) -> Self {
-        match value {
-            StrOrList::Single(s) => vec![s],
-            StrOrList::Multiple(v) => v,
-        }
-    }
-}
-
-impl IntoIterator for StrOrList {
-    type Item = String;
-    type IntoIter = std::vec::IntoIter<String>;
-
-    fn into_iter(self) -> Self::IntoIter {
-        Vec::from(self).into_iter()
+        value.into_iter().map(TryInto::try_into).collect()
     }
 }

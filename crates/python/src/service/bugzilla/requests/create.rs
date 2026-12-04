@@ -5,26 +5,26 @@ use indexmap::IndexMap;
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
 
-use crate::args::{ItemIds, StrOrList};
+use crate::args::{ItemIds, Strings};
 use crate::kwargs::Kwargs;
 
 struct Params {
-    alias: Option<StrOrList>,
+    alias: Option<Strings>,
     assignee: Option<String>,
     blocks: Option<ItemIds>,
-    cc: Option<StrOrList>,
+    cc: Option<Strings>,
     component: Option<String>,
     depends: Option<ItemIds>,
     description: Option<String>,
-    groups: Option<StrOrList>,
-    keywords: Option<StrOrList>,
+    groups: Option<Strings>,
+    keywords: Option<Strings>,
     os: Option<String>,
     platform: Option<String>,
     priority: Option<String>,
     product: Option<String>,
     qa: Option<String>,
     resolution: Option<String>,
-    see_also: Option<StrOrList>,
+    see_also: Option<Strings>,
     severity: Option<String>,
     status: Option<String>,
     summary: Option<String>,
@@ -71,22 +71,22 @@ impl<'py> TryFrom<Kwargs<'py>> for Params {
 impl Merge<Params> for Parameters {
     fn merge(&mut self, other: Params) {
         let params = Self {
-            alias: other.alias.map(|x| x.into_iter().collect()),
+            alias: other.alias.map(Into::into),
             assignee: other.assignee,
-            blocks: other.blocks.map(|x| x.into_iter().collect()),
-            cc: other.cc.map(|x| x.into_iter().collect()),
+            blocks: other.blocks.map(Into::into),
+            cc: other.cc.map(Into::into),
             component: other.component,
-            depends: other.depends.map(|x| x.into_iter().collect()),
+            depends: other.depends.map(Into::into),
             description: other.description,
-            groups: other.groups.map(|x| x.into_iter().collect()),
-            keywords: other.keywords.map(|x| x.into_iter().collect()),
+            groups: other.groups.map(Into::into),
+            keywords: other.keywords.map(Into::into),
             os: other.os,
             platform: other.platform,
             priority: other.priority,
             product: other.product,
             qa: other.qa,
             resolution: other.resolution,
-            see_also: other.see_also.map(|x| x.into_iter().collect()),
+            see_also: other.see_also.map(Into::into),
             severity: other.severity,
             status: other.status,
             summary: other.summary,
@@ -107,7 +107,7 @@ pub(crate) fn send(
     kwargs: Option<&Bound<'_, PyDict>>,
 ) -> PyResult<impl std::future::Future<Output = PyResult<u64>> + Send + use<>> {
     let mut kwargs = Kwargs::try_from(kwargs)?;
-    let template: Option<StrOrList> = kwargs.take("template")?;
+    let template: Option<Strings> = kwargs.take("template")?;
     let params = Params::try_from(kwargs)?;
 
     let mut request = service.create();
