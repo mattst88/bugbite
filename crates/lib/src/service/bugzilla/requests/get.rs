@@ -58,7 +58,7 @@ impl Request {
     }
 
     /// Enable or disable fetching attachments.
-    pub fn attachments(&mut self, fetch: bool) -> &mut Self {
+    pub fn attachments(mut self, fetch: bool) -> Self {
         if fetch {
             let mut req = self.service.attachment_get_item(&self.ids);
             req.data(false);
@@ -68,7 +68,7 @@ impl Request {
     }
 
     /// Enable or disable fetching comments.
-    pub fn comments(&mut self, fetch: bool) -> &mut Self {
+    pub fn comments(mut self, fetch: bool) -> Self {
         if fetch {
             self.comments = Some(self.service.comment_get(&self.ids));
         }
@@ -76,7 +76,7 @@ impl Request {
     }
 
     /// Enable or disable fetching changes.
-    pub fn history(&mut self, fetch: bool) -> &mut Self {
+    pub fn history(mut self, fetch: bool) -> Self {
         if fetch {
             self.history = Some(self.service.history(&self.ids));
         }

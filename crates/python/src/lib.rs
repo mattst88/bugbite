@@ -4,6 +4,7 @@ use pyo3::prelude::*;
 mod args;
 mod bugzilla;
 mod config;
+mod kwargs;
 mod macros;
 mod redmine;
 mod service;
