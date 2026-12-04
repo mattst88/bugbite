@@ -2,12 +2,11 @@ use bugbite::error::python::BugbiteError;
 use bugbite::service::redmine;
 use bugbite::traits::RequestSend;
 use bugbite_python_macros::make_sync;
-use itertools::Itertools;
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
 use pyo3_async_runtimes::tokio::future_into_py;
 
-use crate::args::ItemIds;
+use crate::args::{ItemId, Variadic};
 use crate::traits::ToStr;
 
 mod objects;
@@ -85,28 +84,19 @@ impl Redmine {
         Ok(Self { service })
     }
 
-    #[pyo3(signature = (*ids, comments=false))]
+    #[pyo3(signature = (*ids, comments = false))]
     fn get<'py>(
         &self,
         py: Python<'py>,
-        ids: Vec<ItemIds>,
+        ids: Variadic<ItemId>,
         comments: bool,
     ) -> PyResult<Bound<'py, PyAny>> {
-        let ids: Vec<u64> = ids
-            .into_iter()
-            .map(Vec::<u64>::try_from)
-            .flatten_ok()
-            .try_collect()?;
+        let ids = Vec::<u64>::try_from(ids)?;
+        let request = self.service.get(ids).comments(comments);
 
-        let service = self.service.clone();
         future_into_py(py, async move {
-            service
-                .get(ids)
-                .comments(comments)
-                .send()
-                .await
-                .map(|x| x.into_iter().map(Issue::from).collect::<Vec<_>>())
-                .map_err(Into::into)
+            let issues = request.send().await?;
+            Ok(issues.into_iter().map(Issue::from).collect::<Vec<_>>())
         })
     }
 

@@ -104,3 +104,35 @@ impl TryFrom<ItemIds> for Vec<u64> {
         value.into_iter().map(TryInto::try_into).collect()
     }
 }
+
+/// Variadic argument wrapper for `*args` parameters that flattens single values
+/// and sequences into a single stream of `T`.
+///
+/// For example, with `#[pyo3(signature = (*ids))]`, accepts `get(123)`,
+/// `get(123, 456)`, `get([123, 456])`, or `get(123, ["456", "alias"])`.
+#[derive(FromPyObject)]
+#[pyo3(transparent)]
+pub(crate) struct Variadic<T>(Vec<OneOrMany<T>>);
+
+impl<T> From<Variadic<T>> for Vec<T> {
+    fn from(value: Variadic<T>) -> Self {
+        value.into_iter().collect()
+    }
+}
+
+impl<T> IntoIterator for Variadic<T> {
+    type Item = T;
+    type IntoIter = std::iter::Flatten<std::vec::IntoIter<OneOrMany<T>>>;
+
+    fn into_iter(self) -> Self::IntoIter {
+        self.0.into_iter().flatten()
+    }
+}
+
+impl TryFrom<Variadic<ItemId>> for Vec<u64> {
+    type Error = ParseIntError;
+
+    fn try_from(value: Variadic<ItemId>) -> Result<Self, Self::Error> {
+        value.into_iter().map(TryInto::try_into).collect()
+    }
+}

@@ -6,7 +6,7 @@ use pyo3::prelude::*;
 use pyo3::types::PyDict;
 use pyo3_async_runtimes::tokio::future_into_py;
 
-use crate::args::ItemIds;
+use crate::args::{ItemId, Variadic};
 use crate::traits::ToStr;
 
 mod objects;
@@ -106,8 +106,13 @@ impl Bugzilla {
     ///
     /// Returns:
     ///     list[list[Comment]]: Lists of comments corresponding to each requested bug.
-    fn comment_get<'py>(&self, py: Python<'py>, ids: Vec<ItemIds>) -> PyResult<Bound<'py, PyAny>> {
-        let request = self.service.comment_get(ids.into_iter().flatten());
+    #[pyo3(signature = (*ids))]
+    fn comment_get<'py>(
+        &self,
+        py: Python<'py>,
+        ids: Variadic<ItemId>,
+    ) -> PyResult<Bound<'py, PyAny>> {
+        let request = self.service.comment_get(ids);
 
         future_into_py(py, async move {
             let comments = request.send().await?;
@@ -172,15 +177,11 @@ impl Bugzilla {
     fn get<'py>(
         &self,
         py: Python<'py>,
-        ids: Vec<ItemIds>,
+        ids: Variadic<ItemId>,
         comments: bool,
         history: bool,
     ) -> PyResult<Bound<'py, PyAny>> {
-        let request = self
-            .service
-            .get(ids.into_iter().flatten())
-            .comments(comments)
-            .history(history);
+        let request = self.service.get(ids).comments(comments).history(history);
 
         future_into_py(py, async move {
             let bugs = request.send().await?;

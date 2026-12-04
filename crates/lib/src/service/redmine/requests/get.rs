@@ -51,7 +51,7 @@ impl Request {
     }
 
     /// Enable or disable fetching attachments.
-    pub fn attachments(&mut self, fetch: bool) -> &mut Self {
+    pub fn attachments(mut self, fetch: bool) -> Self {
         if fetch {
             self.fields.insert(DataField::Attachments);
         }
@@ -59,7 +59,7 @@ impl Request {
     }
 
     /// Enable or disable fetching comments.
-    pub fn comments(&mut self, fetch: bool) -> &mut Self {
+    pub fn comments(mut self, fetch: bool) -> Self {
         if fetch {
             self.fields.insert(DataField::Journals);
         }
