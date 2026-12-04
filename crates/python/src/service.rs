@@ -1,6 +1,9 @@
 use bugbite::traits::WebClient;
 use pyo3::prelude::*;
 
+pub(crate) mod bugzilla;
+pub(crate) mod redmine;
+
 #[pyclass(module = "bugbite.service")]
 pub(super) struct Config(bugbite::service::Config);
 

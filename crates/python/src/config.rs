@@ -16,12 +16,12 @@ impl Config {
     }
 
     /// Get a bugzilla service using a configured connection.
-    fn bugzilla(&self, name: &str) -> PyResult<crate::bugzilla::Bugzilla> {
+    fn bugzilla(&self, name: &str) -> PyResult<service::bugzilla::Bugzilla> {
         bugbite::service::bugzilla::Bugzilla::config_builder(&self.0, Some(name))?.try_into()
     }
 
     /// Get a redmine service using a configured connection.
-    fn redmine(&self, name: &str) -> PyResult<crate::redmine::Redmine> {
+    fn redmine(&self, name: &str) -> PyResult<service::redmine::Redmine> {
         bugbite::service::redmine::Redmine::config_builder(&self.0, Some(name))?.try_into()
     }
 

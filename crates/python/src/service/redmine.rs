@@ -14,7 +14,7 @@ pub(crate) use objects::*;
 mod search;
 
 #[pyclass(module = "bugbite.redmine")]
-pub(super) struct Redmine(redmine::Redmine);
+pub(crate) struct Redmine(redmine::Redmine);
 
 impl TryFrom<bugbite::service::redmine::ServiceBuilder> for Redmine {
     type Error = PyErr;

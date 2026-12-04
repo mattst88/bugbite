@@ -15,7 +15,7 @@ mod search;
 
 /// Async client for interacting with a Bugzilla instance.
 #[pyclass(module = "bugbite.bugzilla")]
-pub(super) struct Bugzilla {
+pub(crate) struct Bugzilla {
     service: bugzilla::Bugzilla,
 }
 
