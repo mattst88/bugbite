@@ -1,13 +1,12 @@
+use bugbite::service::bugzilla;
 use bugbite::service::bugzilla::create::Parameters;
 use bugbite::traits::{Merge, RequestSend, RequestTemplate};
 use indexmap::IndexMap;
 use pyo3::prelude::*;
-use pyo3_async_runtimes::tokio::future_into_py;
+use pyo3::types::PyDict;
 
 use crate::args::{ItemId, StrOrList};
 use crate::kwargs::Kwargs;
-
-use super::Bugzilla;
 
 struct Params {
     alias: Option<StrOrList>,
@@ -103,30 +102,28 @@ impl Merge<Params> for Parameters {
     }
 }
 
-impl Bugzilla {
-    pub(crate) fn create_inner<'py>(
-        &self,
-        py: Python<'py>,
-        mut kwargs: Kwargs<'py>,
-    ) -> PyResult<Bound<'py, PyAny>> {
-        let template: Option<StrOrList> = kwargs.take("template")?;
-        let params = Params::try_from(kwargs)?;
+pub(crate) fn send(
+    service: &bugzilla::Bugzilla,
+    kwargs: Option<&Bound<'_, PyDict>>,
+) -> PyResult<impl std::future::Future<Output = PyResult<u64>> + Send + use<>> {
+    let mut kwargs = Kwargs::try_from(kwargs)?;
+    let template: Option<StrOrList> = kwargs.take("template")?;
+    let params = Params::try_from(kwargs)?;
 
-        let mut request = self.service.create();
+    let mut request = service.create();
 
-        // merge attributes from templates
-        if let Some(values) = template {
-            for value in values {
-                request.load_template(&value)?;
-            }
+    // merge attributes from templates
+    if let Some(values) = template {
+        for value in values {
+            request.load_template(&value)?;
         }
-
-        // function parameters override template
-        request.params.merge(params);
-
-        future_into_py(py, async move {
-            let id = request.send().await?;
-            Ok(id)
-        })
     }
+
+    // function parameters override template
+    request.params.merge(params);
+
+    Ok(async move {
+        let id = request.send().await?;
+        Ok(id)
+    })
 }

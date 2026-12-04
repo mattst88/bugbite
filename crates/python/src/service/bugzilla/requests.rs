@@ -1,3 +1,1 @@
-use super::Bugzilla;
-
-mod create;
+pub(super) mod create;

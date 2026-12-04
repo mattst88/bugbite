@@ -147,7 +147,8 @@ impl Bugzilla {
         py: Python<'py>,
         kwargs: Option<&Bound<'py, PyDict>>,
     ) -> PyResult<Bound<'py, PyAny>> {
-        self.create_inner(py, kwargs.try_into()?)
+        let fut = requests::create::send(&self.service, kwargs)?;
+        future_into_py(py, fut)
     }
 
     /// Fetch one or more bugs by ID or alias.
