@@ -4,5 +4,5 @@ from bugbite._sync import make_sync
 
 @make_sync(Bugzilla)
 class BugzillaSync:
-    def __init__(self, base: str) -> None:
-        self._async = Bugzilla(base)
+    def __init__(self, base: str, **kwargs):
+        self._async = Bugzilla(base, **kwargs)
