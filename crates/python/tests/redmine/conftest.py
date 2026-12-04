@@ -3,10 +3,10 @@ from bugbite.redmine import Redmine, RedmineSync
 
 
 @pytest.fixture
-def client(server) -> Redmine:
-    return Redmine(server.url)
+def client(make_client, server) -> Redmine:
+    return make_client(server.url, cls=Redmine)
 
 
 @pytest.fixture
-def client_sync(server) -> RedmineSync:
-    return RedmineSync(server.url)
+def client_sync(make_client, server) -> RedmineSync:
+    return make_client(server.url, cls=RedmineSync)

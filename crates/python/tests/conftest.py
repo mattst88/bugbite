@@ -71,5 +71,13 @@ class MockServer:
 
 
 @pytest.fixture
+def make_client():
+    def _make_client(base, cls=None, **kwargs):
+        return cls(base, **kwargs)
+
+    return _make_client
+
+
+@pytest.fixture
 def server(httpserver: HTTPServer, testdata_dir: Path) -> MockServer:
     return MockServer(httpserver, testdata_dir)

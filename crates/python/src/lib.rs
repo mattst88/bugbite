@@ -11,7 +11,7 @@ mod utils;
 
 /// Python library for bugbite.
 #[pymodule]
-#[pyo3(name = "_bugbite")]
+#[pyo3(name = "bugbite")]
 mod ext {
     use super::*;
 
@@ -21,7 +21,7 @@ mod ext {
     #[pymodule]
     mod bugzilla {
         #[pymodule_export]
-        use crate::service::bugzilla::{Bug, Bugzilla, Change, Comment, Event};
+        use crate::service::bugzilla::{Bug, Bugzilla, BugzillaSync, Change, Comment, Event};
     }
 
     #[pymodule]
@@ -33,7 +33,7 @@ mod ext {
     #[pymodule]
     mod redmine {
         #[pymodule_export]
-        use crate::service::redmine::{Issue, Redmine};
+        use crate::service::redmine::{Issue, Redmine, RedmineSync};
     }
 
     #[pymodule]
@@ -46,7 +46,7 @@ mod ext {
     fn init(m: &Bound<'_, PyModule>) -> PyResult<()> {
         let sys_modules = m.py().import("sys")?.getattr("modules")?;
         for name in ["bugzilla", "config", "service", "redmine"] {
-            sys_modules.set_item(format!("bugbite._bugbite.{name}"), m.getattr(name)?)?;
+            sys_modules.set_item(format!("bugbite.{name}"), m.getattr(name)?)?;
         }
         Ok(())
     }

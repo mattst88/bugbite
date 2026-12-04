@@ -399,6 +399,7 @@ name = "bugbite-python"
 version = "0.0.1"
 dependencies = [
  "bugbite",
+ "bugbite-python-macros",
  "futures-util",
  "indexmap",
  "itertools 0.15.0",
@@ -406,6 +407,15 @@ dependencies = [
  "pyo3",
  "pyo3-async-runtimes",
  "tokio",
+]
+
+[[package]]
+name = "bugbite-python-macros"
+version = "0.0.1"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 3.0.10",
 ]
 
 [[package]]

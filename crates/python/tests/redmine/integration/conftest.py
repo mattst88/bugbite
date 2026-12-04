@@ -7,13 +7,5 @@ PASSWORD = "bugbite"
 
 
 @pytest.fixture
-def make_client():
-    def _make_client(user=USER, password=PASSWORD):
-        return Redmine(BASE, user=user, password=password)
-
-    return _make_client
-
-
-@pytest.fixture
-def client(make_client):
-    return make_client()
+def client(make_client) -> Redmine:
+    return make_client(BASE, cls=Redmine, user=USER, password=PASSWORD)

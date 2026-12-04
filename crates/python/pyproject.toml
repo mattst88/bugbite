@@ -20,8 +20,7 @@ license = {text = "MIT"}
 dynamic = ["version"]
 
 [tool.maturin]
-python-source = "python"
-module-name = "bugbite._bugbite"
+module-name = "bugbite"
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

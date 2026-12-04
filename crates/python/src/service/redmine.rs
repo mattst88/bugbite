@@ -1,6 +1,7 @@
 use bugbite::error::python::BugbiteError;
 use bugbite::service::redmine;
 use bugbite::traits::RequestSend;
+use bugbite_python_macros::make_sync;
 use itertools::Itertools;
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
@@ -13,17 +14,28 @@ mod objects;
 pub(crate) use objects::*;
 mod search;
 
+/// Asynchronous client for interacting with a Redmine instance.
 #[pyclass(module = "bugbite.redmine")]
-pub(crate) struct Redmine(redmine::Redmine);
+pub(crate) struct Redmine {
+    service: redmine::Redmine,
+}
+
+/// Synchronous client for interacting with a Redmine instance.
+#[pyclass(module = "bugbite.redmine")]
+pub(crate) struct RedmineSync {
+    service: redmine::Redmine,
+}
 
 impl TryFrom<bugbite::service::redmine::ServiceBuilder> for Redmine {
     type Error = PyErr;
 
     fn try_from(value: bugbite::service::redmine::ServiceBuilder) -> Result<Self, Self::Error> {
-        Ok(Self(value.build()?))
+        let service = value.build()?;
+        Ok(Self { service })
     }
 }
 
+#[make_sync(RedmineSync)]
 #[pymethods]
 impl Redmine {
     /// Create a new service client.
@@ -52,7 +64,7 @@ impl Redmine {
         }
 
         let service = builder.build()?;
-        Ok(Self(service))
+        Ok(Self { service })
     }
 
     /// Create a new service client using credentials from environment variables.
@@ -70,7 +82,7 @@ impl Redmine {
         }
 
         let service = builder.from_env()?.build()?;
-        Ok(Self(service))
+        Ok(Self { service })
     }
 
     #[pyo3(signature = (*ids, comments=false))]
@@ -86,7 +98,7 @@ impl Redmine {
             .flatten_ok()
             .try_collect()?;
 
-        let service = self.0.clone();
+        let service = self.service.clone();
         future_into_py(py, async move {
             service
                 .get(ids)
@@ -100,7 +112,7 @@ impl Redmine {
 
     #[pyo3(signature = (**kwds))]
     fn search(&self, kwds: Option<&Bound<'_, PyDict>>) -> PyResult<search::SearchRequest> {
-        let mut req: search::SearchRequest = self.0.search().into();
+        let mut req: search::SearchRequest = self.service.search().into();
 
         if let Some(values) = kwds {
             for (key, value) in values {

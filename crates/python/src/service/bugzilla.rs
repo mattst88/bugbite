@@ -1,6 +1,7 @@
 use bugbite::error::python::BugbiteError;
 use bugbite::service::bugzilla;
 use bugbite::traits::RequestSend;
+use bugbite_python_macros::make_sync;
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
 use pyo3_async_runtimes::tokio::future_into_py;
@@ -13,9 +14,15 @@ pub(crate) use objects::*;
 mod requests;
 mod search;
 
-/// Async client for interacting with a Bugzilla instance.
+/// Asynchronous client for interacting with a Bugzilla instance.
 #[pyclass(module = "bugbite.bugzilla")]
 pub(crate) struct Bugzilla {
+    service: bugzilla::Bugzilla,
+}
+
+/// Synchronous client for interacting with a Bugzilla instance.
+#[pyclass(module = "bugbite.bugzilla")]
+pub(crate) struct BugzillaSync {
     service: bugzilla::Bugzilla,
 }
 
@@ -28,6 +35,7 @@ impl TryFrom<bugbite::service::bugzilla::ServiceBuilder> for Bugzilla {
     }
 }
 
+#[make_sync(BugzillaSync)]
 #[pymethods]
 impl Bugzilla {
     /// Create a new Bugzilla client.
