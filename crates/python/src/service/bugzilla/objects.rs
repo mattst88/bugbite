@@ -141,12 +141,7 @@ impl Bug {
 
     #[getter]
     fn comments(&self) -> Vec<Comment> {
-        self.0
-            .comments
-            .clone()
-            .into_iter()
-            .map(Into::into)
-            .collect()
+        self.0.comments.iter().cloned().map(Into::into).collect()
     }
 
     #[getter]

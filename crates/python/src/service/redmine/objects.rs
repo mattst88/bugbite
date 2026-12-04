@@ -56,12 +56,7 @@ impl Issue {
 
     #[getter]
     fn comments(&self) -> Vec<Comment> {
-        self.0
-            .comments
-            .clone()
-            .into_iter()
-            .map(Into::into)
-            .collect()
+        self.0.comments.iter().cloned().map(Into::into).collect()
     }
 
     // TODO: switch to using str pyclass parameter when >=pyo3-0.23
