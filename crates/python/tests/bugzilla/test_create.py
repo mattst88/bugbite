@@ -1,27 +1,29 @@
 import pytest
 from bugbite import BugbiteError
 
-REQUIRED_FIELDS = frozenset(
-    [
-        # with defaults
-        "os",
-        "platform",
-        "priority",
-        "severity",
-        "version",
-        # without defaults
-        "component",
-        "description",
-        "product",
-        "summary",
-    ]
-)
+REQUIRED_FIELDS_WITH_DEFAULTS = [
+    "os",
+    "platform",
+    "priority",
+    "severity",
+    "version",
+]
+
+REQUIRED_FIELDS_WITHOUT_DEFAULTS = [
+    "component",
+    "description",
+    "product",
+    "summary",
+]
+
+REQUIRED_FIELDS = REQUIRED_FIELDS_WITH_DEFAULTS + REQUIRED_FIELDS_WITHOUT_DEFAULTS
 
 
 async def test_missing_required_fields_without_defaults(client):
+    fields = ", ".join(REQUIRED_FIELDS_WITHOUT_DEFAULTS)
     with pytest.raises(
         BugbiteError,
-        match="missing required fields: component, description, product, summary",
+        match=f"missing required fields: {fields}",
     ):
         await client.create()
 
@@ -32,3 +34,16 @@ async def test_empty_required_fields(client, field):
     kwargs[field] = ""
     with pytest.raises(BugbiteError, match=f"missing required fields: {field}"):
         await client.create(**kwargs)
+
+
+async def test_authentication_required(server, client):
+    kwargs = {field: "value" for field in REQUIRED_FIELDS_WITHOUT_DEFAULTS}
+    with pytest.raises(BugbiteError, match="authentication required"):
+        await client.create(**kwargs)
+
+
+async def test_create(server, client_with_auth):
+    kwargs = {field: "value" for field in REQUIRED_FIELDS_WITHOUT_DEFAULTS}
+    server.respond_one(200, "bugzilla/create/creation.json")
+    id = await client_with_auth.create(**kwargs)
+    assert id == 123
