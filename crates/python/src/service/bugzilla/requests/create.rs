@@ -5,16 +5,16 @@ use indexmap::IndexMap;
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
 
-use crate::args::{ItemId, StrOrList};
+use crate::args::{ItemIds, StrOrList};
 use crate::kwargs::Kwargs;
 
 struct Params {
     alias: Option<StrOrList>,
     assignee: Option<String>,
-    blocks: Option<ItemId>,
+    blocks: Option<ItemIds>,
     cc: Option<StrOrList>,
     component: Option<String>,
-    depends: Option<ItemId>,
+    depends: Option<ItemIds>,
     description: Option<String>,
     groups: Option<StrOrList>,
     keywords: Option<StrOrList>,

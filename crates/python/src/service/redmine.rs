@@ -7,7 +7,7 @@ use pyo3::prelude::*;
 use pyo3::types::PyDict;
 use pyo3_async_runtimes::tokio::future_into_py;
 
-use crate::args::ItemId;
+use crate::args::ItemIds;
 use crate::traits::ToStr;
 
 mod objects;
@@ -89,7 +89,7 @@ impl Redmine {
     fn get<'py>(
         &self,
         py: Python<'py>,
-        ids: Vec<ItemId>,
+        ids: Vec<ItemIds>,
         comments: bool,
     ) -> PyResult<Bound<'py, PyAny>> {
         let ids: Vec<u64> = ids

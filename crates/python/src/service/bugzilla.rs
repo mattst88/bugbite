@@ -6,7 +6,7 @@ use pyo3::prelude::*;
 use pyo3::types::PyDict;
 use pyo3_async_runtimes::tokio::future_into_py;
 
-use crate::args::ItemId;
+use crate::args::ItemIds;
 use crate::traits::ToStr;
 
 mod objects;
@@ -106,7 +106,7 @@ impl Bugzilla {
     ///
     /// Returns:
     ///     list[list[Comment]]: Lists of comments corresponding to each requested bug.
-    fn comment_get<'py>(&self, py: Python<'py>, ids: Vec<ItemId>) -> PyResult<Bound<'py, PyAny>> {
+    fn comment_get<'py>(&self, py: Python<'py>, ids: Vec<ItemIds>) -> PyResult<Bound<'py, PyAny>> {
         let request = self.service.comment_get(ids.into_iter().flatten());
 
         future_into_py(py, async move {
@@ -172,7 +172,7 @@ impl Bugzilla {
     fn get<'py>(
         &self,
         py: Python<'py>,
-        ids: Vec<ItemId>,
+        ids: Vec<ItemIds>,
         comments: bool,
         history: bool,
     ) -> PyResult<Bound<'py, PyAny>> {

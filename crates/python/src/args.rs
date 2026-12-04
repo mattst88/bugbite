@@ -5,14 +5,14 @@ use pyo3::prelude::*;
 use pyo3::types::PyBool;
 
 /// A single item identifier, either numeric (`123`) or string/alias (`"123"`).
-pub(crate) enum SingleItemId {
+pub(crate) enum ItemId {
     /// A numeric ID (e.g., `123`).
     Int(u64),
     /// A string ID or alias (e.g., `"123"` or `"tracker-alias"`).
     Str(String),
 }
 
-impl<'a, 'py> FromPyObject<'a, 'py> for SingleItemId {
+impl<'a, 'py> FromPyObject<'a, 'py> for ItemId {
     type Error = PyErr;
 
     fn extract(ob: Borrowed<'a, 'py, PyAny>) -> PyResult<Self> {
@@ -29,22 +29,22 @@ impl<'a, 'py> FromPyObject<'a, 'py> for SingleItemId {
     }
 }
 
-impl From<SingleItemId> for String {
-    fn from(value: SingleItemId) -> Self {
+impl From<ItemId> for String {
+    fn from(value: ItemId) -> Self {
         match value {
-            SingleItemId::Int(id) => id.to_string(),
-            SingleItemId::Str(id) => id,
+            ItemId::Int(id) => id.to_string(),
+            ItemId::Str(id) => id,
         }
     }
 }
 
-impl TryFrom<SingleItemId> for u64 {
+impl TryFrom<ItemId> for u64 {
     type Error = ParseIntError;
 
-    fn try_from(value: SingleItemId) -> Result<Self, Self::Error> {
+    fn try_from(value: ItemId) -> Result<Self, Self::Error> {
         match value {
-            SingleItemId::Int(id) => Ok(id),
-            SingleItemId::Str(id) => id.parse(),
+            ItemId::Int(id) => Ok(id),
+            ItemId::Str(id) => id.parse(),
         }
     }
 }
@@ -54,23 +54,23 @@ impl TryFrom<SingleItemId> for u64 {
 /// Supports numeric IDs (`123`), string IDs/aliases (`"123"` or `"tracker-alias"`),
 /// or homogeneous/mixed sequences of either (`[123, 456]`, `["123", "456"]`, or `[123, "456"]`).
 #[derive(FromPyObject)]
-pub(crate) enum ItemId {
+pub(crate) enum ItemIds {
     /// A single identifier (`123` or `"123"`).
-    Single(SingleItemId),
+    Single(ItemId),
     /// A sequence of identifiers (`[123, "456"]`).
-    Multiple(Vec<SingleItemId>),
+    Multiple(Vec<ItemId>),
 }
 
-impl From<ItemId> for Vec<String> {
-    fn from(value: ItemId) -> Self {
+impl From<ItemIds> for Vec<String> {
+    fn from(value: ItemIds) -> Self {
         match value {
-            ItemId::Single(id) => vec![id.into()],
-            ItemId::Multiple(ids) => ids.into_iter().map(Into::into).collect(),
+            ItemIds::Single(id) => vec![id.into()],
+            ItemIds::Multiple(ids) => ids.into_iter().map(Into::into).collect(),
         }
     }
 }
 
-impl IntoIterator for ItemId {
+impl IntoIterator for ItemIds {
     type Item = String;
     type IntoIter = std::vec::IntoIter<String>;
 
@@ -79,13 +79,13 @@ impl IntoIterator for ItemId {
     }
 }
 
-impl TryFrom<ItemId> for Vec<u64> {
+impl TryFrom<ItemIds> for Vec<u64> {
     type Error = ParseIntError;
 
-    fn try_from(value: ItemId) -> Result<Self, Self::Error> {
+    fn try_from(value: ItemIds) -> Result<Self, Self::Error> {
         match value {
-            ItemId::Single(id) => Ok(vec![id.try_into()?]),
-            ItemId::Multiple(ids) => ids.into_iter().map(TryInto::try_into).collect(),
+            ItemIds::Single(id) => Ok(vec![id.try_into()?]),
+            ItemIds::Multiple(ids) => ids.into_iter().map(TryInto::try_into).collect(),
         }
     }
 }
