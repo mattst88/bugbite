@@ -8,18 +8,8 @@ pub(crate) trait ToStr {
     }
 }
 
-pub(crate) trait ToStrWithBound {
-    fn to_str_with_bound<'a>(&'a self, py: Python<'a>) -> PyResult<&'a str>;
-}
-
 impl ToStr for Bound<'_, PyAny> {
     fn to_str(&self) -> PyResult<&str> {
         self.cast::<PyString>().map(|x| x.to_str())?
-    }
-}
-
-impl ToStrWithBound for Py<PyAny> {
-    fn to_str_with_bound<'a>(&'a self, py: Python<'a>) -> PyResult<&'a str> {
-        self.cast_bound::<PyString>(py).map(|x| x.to_str())?
     }
 }

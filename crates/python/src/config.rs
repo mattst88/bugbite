@@ -1,8 +1,8 @@
-use pyo3::exceptions::{PyKeyError, PyTypeError};
+use bugbite::service::{bugzilla, redmine};
+use pyo3::exceptions::PyKeyError;
 use pyo3::prelude::*;
 
 use crate::service;
-use crate::traits::ToStrWithBound;
 
 #[pyclass(mapping, module = "bugbite.config")]
 pub(super) struct Config(bugbite::config::Config);
@@ -17,12 +17,12 @@ impl Config {
 
     /// Get a bugzilla service using a configured connection.
     fn bugzilla(&self, name: &str) -> PyResult<service::bugzilla::Bugzilla> {
-        bugbite::service::bugzilla::Bugzilla::config_builder(&self.0, Some(name))?.try_into()
+        bugzilla::Bugzilla::config_builder(&self.0, Some(name))?.try_into()
     }
 
     /// Get a redmine service using a configured connection.
     fn redmine(&self, name: &str) -> PyResult<service::redmine::Redmine> {
-        bugbite::service::redmine::Redmine::config_builder(&self.0, Some(name))?.try_into()
+        redmine::Redmine::config_builder(&self.0, Some(name))?.try_into()
     }
 
     fn __iter__(&self) -> PyResult<_Iter> {
@@ -33,23 +33,19 @@ impl Config {
         self.0.services.len()
     }
 
-    fn __contains__(&self, object: Py<PyAny>, py: Python<'_>) -> bool {
-        if let Ok(name) = object.to_str_with_bound(py) {
-            self.0.services.contains_key(name)
-        } else {
-            false
-        }
+    fn __contains__(&self, object: &Bound<'_, PyAny>) -> bool {
+        object
+            .extract::<&str>()
+            .is_ok_and(|name| self.0.services.contains_key(name))
     }
 
-    fn __getitem__(&self, object: Py<PyAny>, py: Python<'_>) -> PyResult<service::Config> {
-        if let Ok(name) = object.to_str_with_bound(py) {
-            self.0
-                .services
-                .get(name)
-                .map(|x| x.clone().into())
-                .ok_or_else(|| PyKeyError::new_err(name.to_string()))
+    fn __getitem__(&self, object: &Bound<'_, PyAny>) -> PyResult<service::Config> {
+        if let Ok(name) = object.extract::<&str>()
+            && let Some(service) = self.0.services.get(name)
+        {
+            Ok(service.clone().into())
         } else {
-            Err(PyTypeError::new_err("Config indices must be strings"))
+            Err(PyKeyError::new_err(object.clone().unbind()))
         }
     }
 }
