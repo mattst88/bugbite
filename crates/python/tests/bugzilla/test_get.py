@@ -45,7 +45,7 @@ async def test_get_multiple(server, client):
     assert [x.id for x in bugs] == ids
 
 
-async def test_get_multiple_sync(server, client_sync):
+def test_get_multiple_sync(server, client_sync):
     server.respond_one(200, "bugzilla/get/multiple-bugs.json")
     ids = [12345, 23456, 34567]
     bugs = client_sync.get(ids)
