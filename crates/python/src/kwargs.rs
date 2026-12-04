@@ -1,4 +1,5 @@
 use indexmap::IndexMap;
+use pyo3::exceptions::PyTypeError;
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
 
@@ -57,7 +58,7 @@ impl<'py> Kwargs<'py> {
     pub(crate) fn finish_strict(self) -> PyResult<()> {
         if let Some(dict) = self.into_remaining() {
             let keys: Vec<String> = dict.keys().extract()?;
-            return Err(pyo3::exceptions::PyTypeError::new_err(format!(
+            return Err(PyTypeError::new_err(format!(
                 "unexpected keyword argument(s): {}",
                 keys.join(", ")
             )));
