@@ -17,7 +17,7 @@ use crate::Error;
 pub use crate::objects::SetChange;
 use crate::objects::{Range, SetChanges};
 use crate::serde::non_empty_str;
-use crate::service::bugzilla::Bugzilla;
+pub use crate::service::bugzilla::Bugzilla;
 pub use crate::service::bugzilla::objects::Flag;
 use crate::traits::{Contains, InjectAuth, Merge, ParseResponse, RequestSend, RequestTemplate};
 
@@ -79,12 +79,12 @@ pub struct Request {
 }
 
 /// Changes made to a field.
-#[derive(Deserialize, Debug, Eq, PartialEq, Hash)]
+#[derive(Deserialize, Debug, Eq, PartialEq, Hash, Clone)]
 pub struct FieldChange {
     #[serde(deserialize_with = "non_empty_str")]
-    added: Option<String>,
+    pub added: Option<String>,
     #[serde(deserialize_with = "non_empty_str")]
-    removed: Option<String>,
+    pub removed: Option<String>,
 }
 
 impl fmt::Display for FieldChange {
@@ -101,14 +101,14 @@ impl fmt::Display for FieldChange {
 /// Changes made to a bug.
 #[derive(Deserialize, Debug, Eq, PartialEq)]
 pub struct BugChange {
-    id: u64,
+    pub id: u64,
     #[serde(rename = "alias")]
     _alias: Vec<String>,
     #[serde(rename = "last_change_time")]
     _updated: Timestamp,
     #[serde(skip)]
-    comment: Option<String>,
-    changes: IndexMap<String, FieldChange>,
+    pub comment: Option<String>,
+    pub changes: IndexMap<String, FieldChange>,
 }
 
 impl fmt::Display for BugChange {

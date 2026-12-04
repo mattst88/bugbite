@@ -216,6 +216,51 @@ impl Bugzilla {
         Ok(req)
     }
 
+    /// Update bug(s).
+    ///
+    /// Args:
+    ///     alias (str | list[str], optional): Unique alias or sequence of aliases for the bug.
+    ///     assignee (str, optional): Login name of the user to assign the bug to.
+    ///     blocks (int | list[int], optional): Bug ID(s) that this bug blocks.
+    ///     cc (str | list[str], optional): User login name(s) to add to the CC list.
+    ///     comment (str, optional): Comment to add to the bug.
+    ///     comment_is_private (bool, optional): Enable/disable comment privacy.
+    ///     component (str, optional): Name of a valid component within the target product.
+    ///     depends (int | list[int], optional): Bug ID(s) that this bug depends on.
+    ///     duplicate_of (int, optional): Bug ID that this bug is a duplicate of.
+    ///     description (str, optional): Initial detailed description (first comment) of the bug.
+    ///     groups (str | list[str], optional): Group name(s) to put the bug into.
+    ///     keywords (str | list[str], optional): Keyword(s) to attach to the bug.
+    ///     os (str, optional): Operating system (e.g. ``"Linux"``, ``"All"``).
+    ///     platform (str, optional): Hardware platform (e.g. ``"All"``, ``"PC"``).
+    ///     priority (str, optional): Priority level (e.g. ``"Normal"``, ``"High"``).
+    ///     product (str, optional): Name of the product the bug is being filed against.
+    ///     qa (str, optional): Login name of the QA contact for the bug.
+    ///     resolution (str, optional): Initial resolution if creating a closed bug (e.g. ``"FIXED"``).
+    ///     see_also (str | list[str], optional): External URL(s) or bug reference(s) to link.
+    ///     severity (str, optional): Severity level (e.g. ``"normal"``, ``"major"``, ``"enhancement"``).
+    ///     status (str, optional): Initial bug status (defaults to the server's default status).
+    ///     summary (str, optional): Brief one-line summary of the bug.
+    ///     target (str, optional): Target milestone for the bug.
+    ///     url (str, optional): URL associated with the bug.
+    ///     version (str, optional): Product version the bug was found in.
+    ///     whiteboard (str, optional): Status whiteboard text.
+    ///     template (str | list[str], optional): Load parameters from TOML template file(s).
+    ///     **custom_fields (Any): Additional custom fields (e.g. ``cf_foo_bar="..."``).
+    ///
+    /// Returns:
+    ///     int: The newly created bug ID.
+    #[pyo3(signature = (*ids, **kwargs))]
+    fn update<'py>(
+        &self,
+        py: Python<'py>,
+        ids: Variadic<ItemId>,
+        kwargs: Option<&Bound<'py, PyDict>>,
+    ) -> PyResult<Bound<'py, PyAny>> {
+        let fut = requests::update::send(&self.service, ids, kwargs)?;
+        future_into_py(py, fut)
+    }
+
     /// Retrieve the Bugzilla server version.
     ///
     /// Returns:

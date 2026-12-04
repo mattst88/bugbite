@@ -13,11 +13,14 @@ pub(crate) enum OneOrMany<T> {
     Many(Vec<T>),
 }
 
-impl<T> From<OneOrMany<T>> for Vec<T> {
+impl<T, U> From<OneOrMany<T>> for Vec<U>
+where
+    U: From<T>,
+{
     fn from(value: OneOrMany<T>) -> Self {
         match value {
-            OneOrMany::Single(item) => vec![item],
-            OneOrMany::Many(items) => items,
+            OneOrMany::Single(item) => vec![item.into()],
+            OneOrMany::Many(items) => items.into_iter().map(Into::into).collect(),
         }
     }
 }
@@ -90,12 +93,6 @@ pub(crate) type ItemIds = OneOrMany<ItemId>;
 
 /// One or more strings (`str | Sequence[str]`).
 pub(crate) type Strings = OneOrMany<String>;
-
-impl From<ItemIds> for Vec<String> {
-    fn from(value: ItemIds) -> Self {
-        value.into_iter().map(Into::into).collect()
-    }
-}
 
 impl TryFrom<ItemIds> for Vec<u64> {
     type Error = ParseIntError;
