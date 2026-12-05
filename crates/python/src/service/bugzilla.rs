@@ -11,7 +11,7 @@ use crate::traits::ToStr;
 
 mod objects;
 pub(crate) use objects::*;
-mod requests;
+pub(crate) mod requests;
 mod search;
 
 /// Asynchronous client for interacting with a Bugzilla instance.

@@ -229,22 +229,32 @@ impl From<update::BugChange> for BugChange {
 }
 
 /// Represents the before-and-after values for a single modified Bugzilla field.
-#[pyclass(module = "bugbite.bugzilla", frozen)]
-#[derive(Debug, Clone)]
+#[pyclass(module = "bugbite.bugzilla", frozen, eq, hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub(crate) struct FieldChange(update::FieldChange);
 
 #[pymethods]
 impl FieldChange {
-    /// The value(s) added to the field.
-    #[getter]
-    fn added(&self) -> Option<&str> {
-        self.0.added.as_deref()
+    #[new]
+    #[pyo3(signature = (added = vec![], removed = vec![]))]
+    fn new(added: Vec<String>, removed: Vec<String>) -> Self {
+        Self(update::FieldChange { added, removed })
     }
 
-    /// The value(s) removed from the field.
+    /// The values added to the field.
     #[getter]
-    fn removed(&self) -> Option<&str> {
-        self.0.removed.as_deref()
+    fn added(&self) -> Vec<String> {
+        self.0.added.clone()
+    }
+
+    /// The values removed from the field.
+    #[getter]
+    fn removed(&self) -> Vec<String> {
+        self.0.removed.clone()
+    }
+
+    fn __str__(&self) -> String {
+        self.0.to_string()
     }
 
     fn __repr__(&self) -> String {

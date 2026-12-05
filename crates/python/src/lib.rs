@@ -20,8 +20,13 @@ mod ext {
 
     #[pymodule]
     mod bugzilla {
+        use crate::service::bugzilla;
+
         #[pymodule_export]
-        use crate::service::bugzilla::{Bug, Bugzilla, BugzillaSync, Change, Comment, Event};
+        use bugzilla::{Bug, Bugzilla, BugzillaSync, Change, Comment, Event};
+
+        #[pymodule_export]
+        use bugzilla::requests::update::{BugChange, FieldChange};
     }
 
     #[pymodule]
