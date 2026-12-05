@@ -221,20 +221,21 @@ jobs:
           # extract extension module from wheel to inspect coverage data
           unzip -j artifacts/*.whl '*.so' -d artifacts/bin
 
-          # generate coverage report
-          mkdir -p coverage
+          # grcov args
           args=(
             artifacts
             --binary-path artifacts/bin
             --source-dir .
-            --output-type lcov
             --llvm
             --branch
             --ignore-not-existing
             --ignore '/*'
-            --output-path coverage/lcov,coverage/summary.md
           )
-          grcov "${args[@]}"
+
+          # generate coverage data and report
+          mkdir -p coverage
+          grcov "${args[@]}" --output-type lcov --output-path coverage/lcov
+          grcov "${args[@]}" --keep-only 'crates/python/*' --output-type markdown --output-path coverage/summary.md
 
           # output coverage summary
           cat coverage/summary.md
