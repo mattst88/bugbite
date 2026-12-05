@@ -27,6 +27,7 @@ async def test_no_changes(server, client_with_auth):
     (change,) = await client_with_auth.update(1, os="os")
 
     assert not change
+    assert len(change) == 0
     assert change.id == 1
     assert change.updated == datetime.fromisoformat("2024-08-19T10:49:01Z")
     assert change.comment is None
@@ -38,6 +39,7 @@ async def test_change(server, client_with_auth):
     (change,) = await client_with_auth.update(1, summary="new summary")
 
     assert change
+    assert len(change) == 1
     assert change.id == 123
     assert change.updated == datetime.fromisoformat("2024-08-19T10:49:01Z")
     assert change.comment is None

@@ -214,6 +214,10 @@ impl BugChange {
     fn __bool__(&self) -> bool {
         self.comment.is_some() || !self.changes.is_empty()
     }
+
+    fn __len__(&self) -> usize {
+        self.changes.len()
+    }
 }
 
 impl From<update::BugChange> for BugChange {
