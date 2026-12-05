@@ -1,5 +1,6 @@
 use pyo3::exceptions::{PyKeyError, PyValueError};
 use pyo3::prelude::*;
+use pyo3::types::{PyIterator, PyList};
 
 use crate::service;
 
@@ -24,8 +25,14 @@ impl Config {
         config.try_into()
     }
 
-    fn __iter__(&self) -> PyResult<_Iter> {
-        Ok(_Iter(self.0.services.clone().into_iter()))
+    fn __iter__<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyIterator>> {
+        let items = self
+            .0
+            .services
+            .iter()
+            .map(|(name, cfg)| (name.clone(), service::Config::from(cfg.clone())));
+
+        PyList::new(py, items)?.try_iter()
     }
 
     fn __len__(&self) -> usize {
@@ -46,19 +53,5 @@ impl Config {
         } else {
             Err(PyKeyError::new_err(object.clone().unbind()))
         }
-    }
-}
-
-#[pyclass]
-struct _Iter(indexmap::map::IntoIter<String, bugbite::service::Config>);
-
-#[pymethods]
-impl _Iter {
-    fn __iter__(slf: PyRef<'_, Self>) -> PyRef<'_, Self> {
-        slf
-    }
-
-    fn __next__(mut slf: PyRefMut<'_, Self>) -> Option<(String, service::Config)> {
-        slf.0.next().map(|(name, config)| (name, config.into()))
     }
 }
