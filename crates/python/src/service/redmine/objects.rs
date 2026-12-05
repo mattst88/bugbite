@@ -2,7 +2,7 @@ use bugbite::service::redmine;
 use derive_more::Display;
 use pyo3::prelude::*;
 
-use crate::types::PyTimestamp;
+use crate::types::Timestamp;
 
 #[pyclass(module = "bugbite.redmine", frozen, eq, str)]
 #[derive(Debug, PartialEq, Eq, Display)]
@@ -41,18 +41,18 @@ impl Issue {
     }
 
     #[getter]
-    fn closed(&self) -> Option<PyTimestamp> {
-        self.0.closed.map(PyTimestamp)
+    fn closed(&self) -> Option<Timestamp> {
+        self.0.closed.map(Timestamp)
     }
 
     #[getter]
-    fn created(&self) -> Option<PyTimestamp> {
-        self.0.created.map(PyTimestamp)
+    fn created(&self) -> Option<Timestamp> {
+        self.0.created.map(Timestamp)
     }
 
     #[getter]
-    fn updated(&self) -> Option<PyTimestamp> {
-        self.0.updated.map(PyTimestamp)
+    fn updated(&self) -> Option<Timestamp> {
+        self.0.updated.map(Timestamp)
     }
 
     #[getter]
@@ -89,8 +89,8 @@ impl Comment {
     }
 
     #[getter]
-    fn created(&self) -> PyTimestamp {
-        PyTimestamp(self.0.created)
+    fn created(&self) -> Timestamp {
+        Timestamp(self.0.created)
     }
 }
 

@@ -1,11 +1,10 @@
-use jiff::Timestamp;
 use pyo3::prelude::*;
-use pyo3::types::{PyDateTime, PyTzInfo};
+use pyo3::types::{PyDateTime, PyFrozenSet, PyTzInfo};
 
 /// Wrapper to convert `jiff::Timestamp` into a Python UTC `datetime`.
-pub(crate) struct PyTimestamp(pub(crate) Timestamp);
+pub(crate) struct Timestamp(pub(crate) jiff::Timestamp);
 
-impl<'py> IntoPyObject<'py> for PyTimestamp {
+impl<'py> IntoPyObject<'py> for Timestamp {
     type Target = PyDateTime;
     type Output = Bound<'py, Self::Target>;
     type Error = PyErr;

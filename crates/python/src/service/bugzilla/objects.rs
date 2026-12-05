@@ -3,7 +3,7 @@ use derive_more::Display;
 use pyo3::prelude::*;
 use pyo3::types::PyFrozenSet;
 
-use crate::types::PyTimestamp;
+use crate::types::Timestamp;
 
 #[pyclass(module = "bugbite.bugzilla", frozen, eq, str)]
 #[derive(Debug, PartialEq, Eq, Display)]
@@ -22,13 +22,13 @@ impl Bug {
     }
 
     #[getter]
-    fn created(&self) -> Option<PyTimestamp> {
-        self.0.created.map(PyTimestamp)
+    fn created(&self) -> Option<Timestamp> {
+        self.0.created.map(Timestamp)
     }
 
     #[getter]
-    fn updated(&self) -> Option<PyTimestamp> {
-        self.0.updated.map(PyTimestamp)
+    fn updated(&self) -> Option<Timestamp> {
+        self.0.updated.map(Timestamp)
     }
 
     #[getter]
@@ -200,8 +200,8 @@ impl Comment {
     }
 
     #[getter]
-    fn created(&self) -> PyTimestamp {
-        PyTimestamp(self.0.created)
+    fn created(&self) -> Timestamp {
+        Timestamp(self.0.created)
     }
 
     #[getter]
@@ -228,8 +228,8 @@ impl Event {
     }
 
     #[getter]
-    fn when(&self) -> PyTimestamp {
-        PyTimestamp(self.0.when)
+    fn when(&self) -> Timestamp {
+        Timestamp(self.0.when)
     }
 
     #[getter]
