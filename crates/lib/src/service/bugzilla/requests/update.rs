@@ -105,7 +105,7 @@ pub struct BugChange {
     #[serde(rename = "alias")]
     _alias: Vec<String>,
     #[serde(rename = "last_change_time")]
-    _updated: Timestamp,
+    pub updated: Timestamp,
     #[serde(skip)]
     pub comment: Option<String>,
     pub changes: IndexMap<String, FieldChange>,

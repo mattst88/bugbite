@@ -4,9 +4,10 @@ use std::str::FromStr;
 use bugbite::service::bugzilla::update;
 use bugbite::traits::{Merge, RequestSend, RequestTemplate};
 use indexmap::IndexMap;
+use jiff::{Timestamp, tz::TimeZone};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
-use pyo3::types::PyDict;
+use pyo3::types::{PyDateTime, PyDict, PyTzInfo};
 
 use crate::args::{ItemId, OneOrMany, Strings, Variadic};
 use crate::kwargs::Kwargs;
@@ -168,6 +169,9 @@ pub(crate) struct BugChange {
     #[pyo3(get)]
     pub id: u64,
 
+    /// Timestamp when the bug was updated (in UTC).
+    updated: Timestamp,
+
     /// Text of the comment added during the update, if any.
     #[pyo3(get)]
     pub comment: Option<String>,
@@ -179,6 +183,27 @@ pub(crate) struct BugChange {
 
 #[pymethods]
 impl BugChange {
+    // TODO: migrate to native PyO3 jiff support once a jiff-1 feature is added
+    /// The exact time that this update was done at, for the bug (in UTC).
+    ///
+    /// If no changes occured then this is the last time the bug was updated.
+    #[getter]
+    fn updated<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyDateTime>> {
+        let dt = TimeZone::UTC.to_datetime(self.updated);
+        let utc = PyTzInfo::utc(py)?;
+        PyDateTime::new(
+            py,
+            dt.year() as i32,
+            dt.month() as u8,
+            dt.day() as u8,
+            dt.hour() as u8,
+            dt.minute() as u8,
+            dt.second() as u8,
+            (dt.subsec_nanosecond() / 1_000) as u32,
+            Some(&utc),
+        )
+    }
+
     fn __bool__(&self) -> bool {
         self.comment.is_some() || !self.changes.is_empty()
     }
@@ -188,6 +213,7 @@ impl From<update::BugChange> for BugChange {
     fn from(value: update::BugChange) -> Self {
         Self {
             id: value.id,
+            updated: value.updated,
             comment: value.comment,
             changes: value
                 .changes
