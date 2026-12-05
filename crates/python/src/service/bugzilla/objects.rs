@@ -167,7 +167,8 @@ impl From<bugzilla::Bug> for Bug {
     }
 }
 
-#[pyclass(module = "bugbite.bugzilla")]
+#[pyclass(module = "bugbite.bugzilla", frozen, eq)]
+#[derive(Debug, PartialEq, Eq)]
 pub(crate) struct Comment(bugzilla::Comment);
 
 #[pymethods]
@@ -224,7 +225,8 @@ impl From<bugzilla::Comment> for Comment {
     }
 }
 
-#[pyclass(module = "bugbite.bugzilla")]
+#[pyclass(module = "bugbite.bugzilla", frozen, eq)]
+#[derive(Debug, PartialEq, Eq)]
 pub(crate) struct Event(bugzilla::Event);
 
 #[pymethods]
@@ -256,7 +258,8 @@ impl From<bugzilla::Event> for Event {
     }
 }
 
-#[pyclass(module = "bugbite.bugzilla")]
+#[pyclass(module = "bugbite.bugzilla", frozen, eq)]
+#[derive(Debug, PartialEq, Eq)]
 pub(crate) struct Change(bugzilla::Change);
 
 #[pymethods]
