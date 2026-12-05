@@ -1,8 +1,8 @@
-use std::fmt::Display;
 use std::str::FromStr;
 
 use bugbite::service::bugzilla::update;
 use bugbite::traits::{Merge, RequestSend, RequestTemplate};
+use derive_more::Display;
 use indexmap::IndexMap;
 use jiff::{Timestamp, tz::TimeZone};
 use pyo3::exceptions::PyValueError;
@@ -88,7 +88,7 @@ impl<T> From<SetChange<T>> for update::SetChange<T> {
 impl<'a, 'py, T> FromPyObject<'a, 'py> for SetChange<T>
 where
     T: FromStr + FromPyObjectOwned<'py>,
-    T::Err: Display,
+    T::Err: std::fmt::Display,
 {
     type Error = PyErr;
 
@@ -229,8 +229,8 @@ impl From<update::BugChange> for BugChange {
 }
 
 /// Represents the before-and-after values for a single modified Bugzilla field.
-#[pyclass(module = "bugbite.bugzilla", frozen, eq, hash)]
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[pyclass(module = "bugbite.bugzilla", frozen, eq, hash, str)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Display)]
 pub(crate) struct FieldChange(update::FieldChange);
 
 #[pymethods]
@@ -251,10 +251,6 @@ impl FieldChange {
     #[getter]
     fn removed(&self) -> Vec<String> {
         self.0.removed.clone()
-    }
-
-    fn __str__(&self) -> String {
-        self.0.to_string()
     }
 
     fn __repr__(&self) -> String {

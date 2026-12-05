@@ -400,6 +400,7 @@ version = "0.0.1"
 dependencies = [
  "bugbite",
  "bugbite-python-macros",
+ "derive_more",
  "futures-util",
  "indexmap",
  "itertools 0.15.0",
@@ -959,6 +960,7 @@ dependencies = [
  "quote",
  "rustc_version",
  "syn 2.0.119",
+ "unicode-xid",
 ]
 
 [[package]]

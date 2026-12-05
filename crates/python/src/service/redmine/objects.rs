@@ -1,10 +1,12 @@
 use bugbite::service::redmine;
+use derive_more::Display;
 use pyo3::prelude::*;
 use pyo3::types::PyDateTime;
 
 use crate::utils::datetime;
 
-#[pyclass(module = "bugbite.redmine")]
+#[pyclass(module = "bugbite.redmine", frozen, eq, str)]
+#[derive(Debug, PartialEq, Eq, Display)]
 pub(crate) struct Issue(redmine::Issue);
 
 #[pymethods]
@@ -58,11 +60,6 @@ impl Issue {
     fn comments(&self) -> Vec<Comment> {
         self.0.comments.iter().cloned().map(Into::into).collect()
     }
-
-    // TODO: switch to using str pyclass parameter when >=pyo3-0.23
-    fn __str__(&self) -> String {
-        self.0.to_string()
-    }
 }
 
 impl From<redmine::Issue> for Issue {
@@ -71,7 +68,8 @@ impl From<redmine::Issue> for Issue {
     }
 }
 
-#[pyclass(module = "bugbite.redmine")]
+#[pyclass(module = "bugbite.redmine", frozen, eq, str)]
+#[derive(Debug, PartialEq, Eq, Display)]
 pub(super) struct Comment(redmine::Comment);
 
 #[pymethods]
@@ -94,11 +92,6 @@ impl Comment {
     #[getter]
     fn created<'a>(&self, py: Python<'a>) -> PyResult<Bound<'a, PyDateTime>> {
         datetime(self.0.created, py)
-    }
-
-    // TODO: switch to using str pyclass parameter when >=pyo3-0.23
-    fn __str__(&self) -> String {
-        self.0.to_string()
     }
 }
 

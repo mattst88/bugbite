@@ -1,11 +1,12 @@
 use bugbite::service::bugzilla;
+use derive_more::Display;
 use pyo3::prelude::*;
 use pyo3::types::{PyDateTime, PyFrozenSet};
 
 use crate::utils::datetime;
 
-#[pyclass(module = "bugbite.bugzilla", frozen, eq)]
-#[derive(Debug, PartialEq, Eq)]
+#[pyclass(module = "bugbite.bugzilla", frozen, eq, str)]
+#[derive(Debug, PartialEq, Eq, Display)]
 pub(crate) struct Bug(bugzilla::Bug);
 
 #[pymethods]
@@ -154,11 +155,6 @@ impl Bug {
     fn history(&self) -> Vec<Event> {
         self.0.history.clone().into_iter().map(Into::into).collect()
     }
-
-    // TODO: switch to using str pyclass parameter when >=pyo3-0.23
-    fn __str__(&self) -> String {
-        self.0.to_string()
-    }
 }
 
 impl From<bugzilla::Bug> for Bug {
@@ -167,8 +163,8 @@ impl From<bugzilla::Bug> for Bug {
     }
 }
 
-#[pyclass(module = "bugbite.bugzilla", frozen, eq)]
-#[derive(Debug, PartialEq, Eq)]
+#[pyclass(module = "bugbite.bugzilla", frozen, eq, str)]
+#[derive(Debug, PartialEq, Eq, Display)]
 pub(crate) struct Comment(bugzilla::Comment);
 
 #[pymethods]
@@ -212,11 +208,6 @@ impl Comment {
     fn is_private(&self) -> bool {
         self.0.is_private
     }
-
-    // TODO: switch to using str pyclass parameter when >=pyo3-0.23
-    fn __str__(&self) -> String {
-        self.0.to_string()
-    }
 }
 
 impl From<bugzilla::Comment> for Comment {
@@ -225,8 +216,8 @@ impl From<bugzilla::Comment> for Comment {
     }
 }
 
-#[pyclass(module = "bugbite.bugzilla", frozen, eq)]
-#[derive(Debug, PartialEq, Eq)]
+#[pyclass(module = "bugbite.bugzilla", frozen, eq, str)]
+#[derive(Debug, PartialEq, Eq, Display)]
 pub(crate) struct Event(bugzilla::Event);
 
 #[pymethods]
@@ -244,11 +235,6 @@ impl Event {
     #[getter]
     fn changes(&self) -> Vec<Change> {
         self.0.changes.clone().into_iter().map(Into::into).collect()
-    }
-
-    // TODO: switch to using str pyclass parameter when >=pyo3-0.23
-    fn __str__(&self) -> String {
-        self.0.to_string()
     }
 }
 
