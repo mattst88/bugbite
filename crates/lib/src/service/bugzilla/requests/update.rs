@@ -16,7 +16,7 @@ use url::Url;
 use crate::Error;
 pub use crate::objects::SetChange;
 use crate::objects::{Range, SetChanges};
-use crate::serde::non_empty_str;
+use crate::serde::comma_space_separated;
 pub use crate::service::bugzilla::Bugzilla;
 pub use crate::service::bugzilla::objects::Flag;
 use crate::traits::{Contains, InjectAuth, Merge, ParseResponse, RequestSend, RequestTemplate};
@@ -81,19 +81,21 @@ pub struct Request {
 /// Changes made to a field.
 #[derive(Deserialize, Debug, Eq, PartialEq, Hash, Clone)]
 pub struct FieldChange {
-    #[serde(deserialize_with = "non_empty_str")]
-    pub added: Option<String>,
-    #[serde(deserialize_with = "non_empty_str")]
-    pub removed: Option<String>,
+    #[serde(deserialize_with = "comma_space_separated")]
+    pub added: Vec<String>,
+    #[serde(deserialize_with = "comma_space_separated")]
+    pub removed: Vec<String>,
 }
 
 impl fmt::Display for FieldChange {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        match (self.removed.as_ref(), self.added.as_ref()) {
-            (Some(removed), Some(added)) => write!(f, "{removed} -> {added}"),
-            (Some(removed), None) => write!(f, "-{removed}"),
-            (None, Some(added)) => write!(f, "+{added}"),
-            (None, None) => panic!("invalid FieldChange"),
+        let removed = self.removed.join(", ");
+        let added = self.added.join(", ");
+        match (removed.is_empty(), added.is_empty()) {
+            (false, false) => write!(f, "{removed} -> {added}"),
+            (false, true) => write!(f, "-{removed}"),
+            (true, false) => write!(f, "+{added}"),
+            (true, true) => panic!("invalid FieldChange"),
         }
     }
 }
