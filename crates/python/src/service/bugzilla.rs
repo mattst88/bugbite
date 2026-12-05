@@ -121,3 +121,20 @@ impl Bugzilla {
         self.0.kind()
     }
 }
+
+#[pymodule]
+#[pyo3(name = "bugzilla")]
+pub(crate) mod ext {
+    use super::*;
+
+    #[pymodule_export]
+    use self::{Bug, Bugzilla, BugzillaSync, Change, Comment, Event};
+
+    #[pymodule_export]
+    use requests::update::{BugChange, FieldChange};
+
+    #[pymodule_init]
+    fn init(m: &Bound<'_, PyModule>) -> PyResult<()> {
+        crate::register_submodule(m)
+    }
+}

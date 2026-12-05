@@ -104,3 +104,17 @@ impl Redmine {
         self.0.kind()
     }
 }
+
+#[pymodule]
+#[pyo3(name = "redmine")]
+pub(crate) mod ext {
+    use super::*;
+
+    #[pymodule_export]
+    use self::{Issue, Redmine, RedmineSync};
+
+    #[pymodule_init]
+    fn init(m: &Bound<'_, PyModule>) -> PyResult<()> {
+        crate::register_submodule(m)
+    }
+}

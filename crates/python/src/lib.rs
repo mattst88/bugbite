@@ -18,41 +18,28 @@ mod ext {
     #[pymodule_export]
     use BugbiteError;
 
-    #[pymodule]
-    mod bugzilla {
-        use crate::service::bugzilla;
+    #[pymodule_export]
+    use crate::service::bugzilla::ext as bugzilla;
 
-        #[pymodule_export]
-        use bugzilla::{Bug, Bugzilla, BugzillaSync, Change, Comment, Event};
+    #[pymodule_export]
+    use crate::service::redmine::ext as redmine;
 
-        #[pymodule_export]
-        use bugzilla::requests::update::{BugChange, FieldChange};
-    }
+    #[pymodule_export]
+    use crate::config::ext as config;
 
-    #[pymodule]
-    mod config {
-        #[pymodule_export]
-        use crate::config::Config;
-    }
+    #[pymodule_export]
+    use crate::service::ext as service;
+}
 
-    #[pymodule]
-    mod redmine {
-        #[pymodule_export]
-        use crate::service::redmine::{Issue, Redmine, RedmineSync};
-    }
-
-    #[pymodule]
-    mod service {
-        #[pymodule_export]
-        use crate::service::Config;
-    }
-
-    #[pymodule_init]
-    fn init(m: &Bound<'_, PyModule>) -> PyResult<()> {
-        let sys_modules = m.py().import("sys")?.getattr("modules")?;
-        for name in ["bugzilla", "config", "service", "redmine"] {
-            sys_modules.set_item(format!("bugbite.{name}"), m.getattr(name)?)?;
-        }
-        Ok(())
-    }
+/// Register a PyO3 submodule in Python's `sys.modules` under the `bugbite` namespace.
+///
+/// PyO3 attaches declarative submodules as attributes on the parent module rather than
+/// adding them to `sys.modules`. Registering them here enables dotted imports in Python
+/// (e.g., `from bugbite.config import Config`).
+pub(crate) fn register_submodule(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    let name = m.name()?;
+    m.py()
+        .import("sys")?
+        .getattr("modules")?
+        .set_item(format!("bugbite.{name}"), m)
 }

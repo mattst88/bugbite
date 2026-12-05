@@ -55,3 +55,17 @@ impl Config {
         }
     }
 }
+
+#[pymodule]
+#[pyo3(name = "config")]
+pub(crate) mod ext {
+    use super::*;
+
+    #[pymodule_export]
+    use self::Config;
+
+    #[pymodule_init]
+    fn init(m: &Bound<'_, PyModule>) -> PyResult<()> {
+        crate::register_submodule(m)
+    }
+}
