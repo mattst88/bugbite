@@ -8,7 +8,7 @@ from bugbite.config import Config
     "name, cfg",
     [pytest.param(name, cfg, id=name) for name, cfg in Config()],
 )
-def test_service_config(name, cfg):
+def test_service_creation(name, cfg):
     config = Config()
     client = config.service(name)
     assert client.kind == cfg.kind
