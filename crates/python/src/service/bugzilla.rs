@@ -15,13 +15,13 @@ pub(crate) mod requests;
 mod search;
 
 /// Asynchronous client for interacting with a Bugzilla instance.
-#[pyclass(module = "bugbite.bugzilla")]
+#[pyclass(module = "bugbite.bugzilla", frozen)]
 pub(crate) struct Bugzilla {
     service: bugzilla::Bugzilla,
 }
 
 /// Synchronous client for interacting with a Bugzilla instance.
-#[pyclass(module = "bugbite.bugzilla")]
+#[pyclass(module = "bugbite.bugzilla", frozen)]
 pub(crate) struct BugzillaSync {
     service: bugzilla::Bugzilla,
 }

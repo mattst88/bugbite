@@ -14,13 +14,13 @@ pub(crate) use objects::*;
 mod search;
 
 /// Asynchronous client for interacting with a Redmine instance.
-#[pyclass(module = "bugbite.redmine")]
+#[pyclass(module = "bugbite.redmine", frozen)]
 pub(crate) struct Redmine {
     service: redmine::Redmine,
 }
 
 /// Synchronous client for interacting with a Redmine instance.
-#[pyclass(module = "bugbite.redmine")]
+#[pyclass(module = "bugbite.redmine", frozen)]
 pub(crate) struct RedmineSync {
     service: redmine::Redmine,
 }
