@@ -69,10 +69,6 @@ impl Request {
 
 #[derive(Deserialize, Debug)]
 struct BugHistory {
-    #[serde(rename = "id")]
-    _id: u64,
-    #[serde(rename = "alias")]
-    _alias: Vec<String>,
     history: Vec<Event>,
 }
 
