@@ -1,9 +1,9 @@
 use bugbite::service::bugzilla;
 use derive_more::Display;
+use indexmap::IndexSet;
 use pyo3::prelude::*;
-use pyo3::types::PyFrozenSet;
 
-use crate::types::Timestamp;
+use crate::types::{FrozenSet, Timestamp};
 
 #[pyclass(module = "bugbite.bugzilla", frozen, eq, str)]
 #[derive(Debug, PartialEq, Eq, Display)]
@@ -97,28 +97,28 @@ impl Bug {
     }
 
     #[getter]
-    fn groups<'a>(&self, py: Python<'a>) -> PyResult<Bound<'a, PyFrozenSet>> {
-        PyFrozenSet::new(py, &self.0.groups)
+    fn groups(&self) -> FrozenSet<&IndexSet<String>> {
+        FrozenSet(&self.0.groups)
     }
 
     #[getter]
-    fn keywords<'a>(&self, py: Python<'a>) -> PyResult<Bound<'a, PyFrozenSet>> {
-        PyFrozenSet::new(py, &self.0.keywords)
+    fn keywords(&self) -> FrozenSet<&IndexSet<String>> {
+        FrozenSet(&self.0.keywords)
     }
 
     #[getter]
-    fn cc<'a>(&self, py: Python<'a>) -> PyResult<Bound<'a, PyFrozenSet>> {
-        PyFrozenSet::new(py, &self.0.cc)
+    fn cc(&self) -> FrozenSet<&IndexSet<String>> {
+        FrozenSet(&self.0.cc)
     }
 
     #[getter]
-    fn tags<'a>(&self, py: Python<'a>) -> PyResult<Bound<'a, PyFrozenSet>> {
-        PyFrozenSet::new(py, &self.0.tags)
+    fn tags(&self) -> FrozenSet<&IndexSet<String>> {
+        FrozenSet(&self.0.tags)
     }
 
     #[getter]
-    fn see_also<'a>(&self, py: Python<'a>) -> PyResult<Bound<'a, PyFrozenSet>> {
-        PyFrozenSet::new(py, &self.0.see_also)
+    fn see_also(&self) -> FrozenSet<&IndexSet<String>> {
+        FrozenSet(&self.0.see_also)
     }
 
     #[getter]
@@ -132,13 +132,13 @@ impl Bug {
     }
 
     #[getter]
-    fn blocks<'a>(&self, py: Python<'a>) -> PyResult<Bound<'a, PyFrozenSet>> {
-        PyFrozenSet::new(py, &self.0.blocks)
+    fn blocks(&self) -> FrozenSet<&IndexSet<u64>> {
+        FrozenSet(&self.0.blocks)
     }
 
     #[getter]
-    fn depends_on<'a>(&self, py: Python<'a>) -> PyResult<Bound<'a, PyFrozenSet>> {
-        PyFrozenSet::new(py, &self.0.depends_on)
+    fn depends_on(&self) -> FrozenSet<&IndexSet<u64>> {
+        FrozenSet(&self.0.depends_on)
     }
 
     #[getter]

@@ -16,3 +16,20 @@ impl<'py> IntoPyObject<'py> for Timestamp {
         PyDateTime::from_timestamp(py, secs + micros, Some(&tz))
     }
 }
+
+/// Wrapper to convert any Rust iterable into a Python `frozenset`.
+pub(crate) struct FrozenSet<I>(pub(crate) I);
+
+impl<'py, I> IntoPyObject<'py> for FrozenSet<I>
+where
+    I: IntoIterator,
+    I::Item: IntoPyObject<'py>,
+{
+    type Target = PyFrozenSet;
+    type Output = Bound<'py, Self::Target>;
+    type Error = PyErr;
+
+    fn into_pyobject(self, py: Python<'py>) -> Result<Self::Output, Self::Error> {
+        PyFrozenSet::new(py, self.0)
+    }
+}
