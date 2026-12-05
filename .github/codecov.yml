@@ -1,3 +1,35 @@
+coverage:
+  precision: 2
+  round: down
+  status:
+    project:
+      default:
+        target: auto
+        threshold: 1%
+      python:
+        flags:
+          - python
+        target: auto
+        threshold: 1%
+      rust:
+        flags:
+          - rust
+        target: auto
+        threshold: 1%
+    patch:
+      default:
+        informational: true
+
+flags:
+  python:
+    paths:
+      - crates/python/
+    carryforward: true
+  rust:
+    paths:
+      - crates/lib/
+      - crates/cli/
+    carryforward: true
+
 ignore:
-  - "crates/python"
-  - "crates/tui"
+  - crates/tui

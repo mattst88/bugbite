@@ -82,6 +82,14 @@ jobs:
       - name: Cache Cargo dependencies
         uses: Swatinem/rust-cache@v2.9.3
 
+      - name: Enable LLVM coverage environment
+        if: matrix.python-version == needs.python-versions.outputs.latest
+        run: |
+          mkdir -p profraw
+          echo "RUSTFLAGS=-C instrument-coverage" >> "$GITHUB_ENV"
+          echo "CARGO_INCREMENTAL=0" >> "$GITHUB_ENV"
+          echo "LLVM_PROFILE_FILE=${{ github.workspace }}/profraw/unit-%p-%m.profraw" >> "$GITHUB_ENV"
+
       - name: Build wheel for tests
         env:
           CARGO_TERM_COLOR: always
@@ -91,6 +99,14 @@ jobs:
         env:
           FORCE_COLOR: "1"
         run: uvx --with tox-uv tox -c crates/python -e py --installpkg dist/*.whl
+
+      - name: Upload unit coverage data
+        if: matrix.python-version == needs.python-versions.outputs.latest
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: profraw-unit
+          path: profraw/*.profraw
+          retention-days: 1
 
       - name: Upload wheel
         if: matrix.python-version == needs.python-versions.outputs.latest
@@ -162,6 +178,68 @@ jobs:
       - name: Run ${{ matrix.service }} integration tests
         env:
           FORCE_COLOR: "1"
+          LLVM_PROFILE_FILE: ${{ github.workspace }}/profraw/${{ matrix.service }}-%p-%m.profraw
         run: |
+          mkdir -p profraw
           docker compose -f docker/${{ matrix.service }}.yml up --wait
           uvx --with tox-uv tox -c crates/python --installpkg dist/*.whl -e ${{ matrix.service }}
+
+      - name: Upload ${{ matrix.service }} coverage data
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: profraw-${{ matrix.service }}
+          path: profraw/*.profraw
+          retention-days: 1
+
+  coverage:
+    name: coverage
+    needs: [test-linux, integration]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7.0.1
+
+      - name: Install Rust toolchain with llvm-tools
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: llvm-tools-preview
+
+      - name: Install grcov
+        uses: taiki-e/install-action@v2.87.31
+        with:
+          tool: grcov
+
+      - name: Download wheel and coverage profiles
+        uses: actions/download-artifact@v8.0.2
+        with:
+          pattern: "*"
+          merge-multiple: true
+          path: artifacts
+
+      - name: Generate LCOV report with grcov
+        run: |
+          # extract extension module from wheel to inspect coverage data
+          unzip -j artifacts/*.whl '*.so' -d artifacts/bin
+
+          args=(
+            artifacts
+            --binary-path artifacts/bin
+            --source-dir .
+            --output-type lcov
+            --llvm
+            --branch
+            --ignore-not-existing
+            --ignore '/*'
+            --output-path rust-coverage.lcov
+          )
+          grcov "${args[@]}"
+
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@v7.1.1
+        with:
+          files: ./rust-coverage.lcov
+          disable_search: true
+          flags: python
+          name: python-bindings
+          token: ${{ secrets.CODECOV_TOKEN }}
+          fail_ci_if_error: false

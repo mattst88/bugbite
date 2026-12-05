@@ -37,8 +37,10 @@ workflows:
         - 'actions/upload-artifact@v7.0.2'
         - 'astral-sh/ruff-action@v4.1.0'
         - 'astral-sh/setup-uv@v10.4.0'
+        - 'codecov/codecov-action@v7.1.1'
         - 'dtolnay/rust-toolchain@stable'
         - 'swatinem/rust-cache@v2.9.3'
+        - 'taiki-e/install-action@v2.87.31'
 dependencies:
     'actions/checkout@v7.0.1':
         ref: 'v7.0.1'
