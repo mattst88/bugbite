@@ -1,14 +1,11 @@
 """Integration tests for the Bugzilla client create method."""
 
+from ..constants import REQUIRED_FIELDS_WITHOUT_DEFAULTS
+
 
 async def test_create_bug(client):
     """Create a bug."""
-    kwargs = {
-        "summary": "summary",
-        "component": "TestComponent",
-        "product": "TestProduct",
-        "description": "description",
-    }
+    kwargs = REQUIRED_FIELDS_WITHOUT_DEFAULTS.copy()
 
     # create bug
     bug_id = await client.create(**kwargs)

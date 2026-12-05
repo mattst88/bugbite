@@ -3,22 +3,7 @@
 import pytest
 from bugbite import BugbiteError
 
-REQUIRED_FIELDS_WITH_DEFAULTS = [
-    "os",
-    "platform",
-    "priority",
-    "severity",
-    "version",
-]
-
-REQUIRED_FIELDS_WITHOUT_DEFAULTS = [
-    "component",
-    "description",
-    "product",
-    "summary",
-]
-
-REQUIRED_FIELDS = REQUIRED_FIELDS_WITH_DEFAULTS + REQUIRED_FIELDS_WITHOUT_DEFAULTS
+from .constants import *
 
 
 async def test_missing_required_fields_without_defaults(client):
