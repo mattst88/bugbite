@@ -95,9 +95,6 @@ or last results of an ordered match.
 .Least recently updated:
  bite bugzilla search -l 10 -o updated
 +
-.Most popular by votes:
- bite bugzilla search --limit 10 --order=-votes
-+
 .Highest comment count:
  bite bugzilla search --limit 10 --order=-comments
 +
@@ -105,7 +102,7 @@ or last results of an ordered match.
 Possible values: alias, assignee, blocks, comments, component, created,
 deadline, depends, flags, id, keywords, last-visit, os, platform, priority,
 product, qa, reporter, resolution, severity, status, summary, tags, target,
-updated, url, version, votes, whiteboard
+updated, url, version, whiteboard
 
 *--paged*::
     Enable result paging support.
@@ -664,25 +661,6 @@ the overall comment count shown by the `get` or `comment` subcommands.
 +
 .Between five and ten comments:
  bite bugzilla search --comments 5..10
-
-*--votes* <value>::
-    Restrict by the number of votes.
-+
-Values can either be numbers, numbers prefixed with operators (see section
-<<Range Operators>>), or ranges (see section <<Ranges>>).
-+
-Note that a bug's description is counted as a comment, but does not increment
-the overall comment count shown by the `get` or `comment` subcommands.
-+
-.Exactly ten votes:
- bite bugzilla search --votes 10
- bite bugzilla search --votes '=10'
-+
-.At least ten votes:
- bite bugzilla search --votes '>=10'
-+
-.Between five and ten votes:
- bite bugzilla search --votes 5..10
 
 == Change options
 

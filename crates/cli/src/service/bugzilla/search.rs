@@ -246,10 +246,6 @@ struct RangeOptions {
     /// restrict by comment count
     #[arg(long)]
     comments: Option<RangeOrValue<u64>>,
-
-    /// restrict by vote count
-    #[arg(long)]
-    votes: Option<RangeOrValue<u64>>,
 }
 
 #[derive(Args, Debug)]
@@ -487,7 +483,6 @@ impl Merge<Params> for Parameters {
             changed_to: other.change.changed_to,
 
             comments: other.range.comments,
-            votes: other.range.votes,
 
             created: other.time.created,
             updated: other.time.updated,

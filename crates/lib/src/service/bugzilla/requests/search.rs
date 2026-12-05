@@ -316,10 +316,6 @@ impl Request {
             query.comments(value);
         }
 
-        if let Some(value) = &self.params.votes {
-            query.votes(value);
-        }
-
         if let Some(values) = &self.params.assignee {
             query.or(|query| {
                 for value in values {
@@ -979,7 +975,6 @@ pub struct Parameters {
     pub status: Option<Vec<String>>,
     pub target: Option<Vec<Match>>,
     pub comments: Option<RangeOrValue<u64>>,
-    pub votes: Option<RangeOrValue<u64>>,
     pub summary: Option<Vec<Match>>,
     pub quicksearch: Option<String>,
     pub custom_fields: Option<Vec<(String, ExistsOrValues<Match>)>>,
@@ -1052,7 +1047,6 @@ impl Merge for Parameters {
             status: self.status.merge(other.status),
             target: self.target.merge(other.target),
             comments: self.comments.merge(other.comments),
-            votes: self.votes.merge(other.votes),
             summary: self.summary.merge(other.summary),
             quicksearch: self.quicksearch.merge(other.quicksearch),
             custom_fields: self.custom_fields.merge(other.custom_fields),
@@ -1764,14 +1758,6 @@ impl QueryBuilder<'_> {
         self.advanced_field("whiteboard", value.op(), value);
     }
 
-    fn votes(&mut self, value: &RangeOrValue<u64>) {
-        match value {
-            RangeOrValue::Value(value) => self.advanced_field("votes", "equals", value),
-            RangeOrValue::RangeOp(value) => self.range_op("votes", value),
-            RangeOrValue::Range(value) => self.range("votes", value),
-        }
-    }
-
     fn comments(&mut self, value: &RangeOrValue<u64>) {
         match value {
             RangeOrValue::Value(value) => self.advanced_field("longdescs.count", "equals", value),
@@ -2046,7 +2032,6 @@ pub enum OrderField {
     Updated,
     Url,
     Version,
-    Votes,
     Whiteboard,
 }
 
@@ -2080,7 +2065,6 @@ impl Api for OrderField {
             Self::Updated => "changeddate",
             Self::Url => "bug_file_loc",
             Self::Version => "version",
-            Self::Votes => "votes",
             Self::Whiteboard => "status_whiteboard",
         };
         value.to_string()
@@ -2123,7 +2107,6 @@ pub enum StaticChangeField {
     Target,
     Url,
     Version,
-    Votes,
     Whiteboard,
 }
 
@@ -2153,7 +2136,6 @@ impl Api for StaticChangeField {
             Self::Target => "target_milestone",
             Self::Url => "bug_file_loc",
             Self::Version => "version",
-            Self::Votes => "votes",
             Self::Whiteboard => "status_whiteboard",
         };
         value.to_string()
