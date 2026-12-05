@@ -1,7 +1,7 @@
 use bugbite::error::python::BugbiteError;
 use bugbite::service::{ServiceKind, bugzilla};
 use bugbite::traits::WebClient;
-use bugbite_python_macros::make_sync;
+use bugbite_python_macros::{sync_client, sync_methods};
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
 
@@ -13,12 +13,9 @@ pub(crate) mod requests;
 mod search;
 
 /// Asynchronous client for interacting with a Bugzilla instance.
+#[sync_client(BugzillaSync)]
 #[pyclass(module = "bugbite.bugzilla", frozen)]
 pub(crate) struct Bugzilla(bugzilla::Bugzilla);
-
-/// Synchronous client for interacting with a Bugzilla instance.
-#[pyclass(module = "bugbite.bugzilla", frozen)]
-pub(crate) struct BugzillaSync(bugzilla::Bugzilla);
 
 impl TryFrom<bugzilla::ServiceBuilder> for Bugzilla {
     type Error = PyErr;
@@ -29,7 +26,7 @@ impl TryFrom<bugzilla::ServiceBuilder> for Bugzilla {
     }
 }
 
-#[make_sync(BugzillaSync)]
+#[sync_methods(BugzillaSync)]
 #[pymethods]
 impl Bugzilla {
     /// Create a new Bugzilla client.

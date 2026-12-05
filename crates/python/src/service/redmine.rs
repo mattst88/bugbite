@@ -1,7 +1,7 @@
 use bugbite::error::python::BugbiteError;
 use bugbite::service::{ServiceKind, redmine};
 use bugbite::traits::WebClient;
-use bugbite_python_macros::make_sync;
+use bugbite_python_macros::{sync_client, sync_methods};
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
 
@@ -13,12 +13,9 @@ pub(crate) mod requests;
 mod search;
 
 /// Asynchronous client for interacting with a Redmine instance.
+#[sync_client(RedmineSync)]
 #[pyclass(module = "bugbite.redmine", frozen)]
 pub(crate) struct Redmine(redmine::Redmine);
-
-/// Synchronous client for interacting with a Redmine instance.
-#[pyclass(module = "bugbite.redmine", frozen)]
-pub(crate) struct RedmineSync(redmine::Redmine);
 
 impl TryFrom<redmine::ServiceBuilder> for Redmine {
     type Error = PyErr;
@@ -29,7 +26,7 @@ impl TryFrom<redmine::ServiceBuilder> for Redmine {
     }
 }
 
-#[make_sync(RedmineSync)]
+#[sync_methods(RedmineSync)]
 #[pymethods]
 impl Redmine {
     /// Create a new service client.

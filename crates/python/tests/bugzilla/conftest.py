@@ -27,18 +27,16 @@ def client_sync_with_auth(make_client, server) -> BugzillaSync:
 
 
 @pytest.fixture(
-    params=[("client_async", True), ("client_sync", False)],
+    params=["client_async", "client_sync"],
     ids=["async", "sync"],
 )
 def client(request):
-    fixture_name, is_async = request.param
-    return Client(request.getfixturevalue(fixture_name), is_async=is_async)
+    return Client(request.getfixturevalue(request.param))
 
 
 @pytest.fixture(
-    params=[("client_async_with_auth", True), ("client_sync_with_auth", False)],
+    params=["client_async_with_auth", "client_sync_with_auth"],
     ids=["async", "sync"],
 )
 def client_with_auth(request):
-    fixture_name, is_async = request.param
-    return Client(request.getfixturevalue(fixture_name), is_async=is_async)
+    return Client(request.getfixturevalue(request.param))

@@ -1,13 +1,88 @@
 use proc_macro::TokenStream;
 use quote::{ToTokens, quote};
-use syn::{Expr, ExprCall, ImplItem, ImplItemFn, ItemImpl, Path, Stmt, parse_macro_input};
+use syn::{
+    Expr, ExprCall, Ident, ImplItem, ImplItemFn, ItemImpl, ItemStruct, Path, Stmt,
+    parse_macro_input,
+};
+
+/// Generate a synchronous PyO3 client wrapper struct and bidirectional conversion methods.
+///
+/// Applied to a tuple newtype `#[pyclass]` struct (e.g., `#[sync_client(BugzillaSync)]`),
+/// this attribute forwards `#[pyclass(...)]` and `#[derive(...)]` attributes and emits:
+/// - `<SyncIdent>(<InnerType>)`
+/// - `<AsyncIdent>::to_sync(&self) -> <SyncIdent>`
+/// - `<SyncIdent>::to_async(&self) -> <AsyncIdent>`
+#[proc_macro_attribute]
+pub fn sync_client(attr: TokenStream, item: TokenStream) -> TokenStream {
+    let sync_ident = parse_macro_input!(attr as Ident);
+    let async_struct = parse_macro_input!(item as ItemStruct);
+    let async_ident = &async_struct.ident;
+    let vis = &async_struct.vis;
+
+    // Forward #[pyclass(...)], #[derive(...)], etc., skipping #[doc]
+    let forwarded_attrs: Vec<_> = async_struct
+        .attrs
+        .iter()
+        .filter(|attr| !attr.path().is_ident("doc"))
+        .collect();
+
+    let syn::Fields::Unnamed(fields) = &async_struct.fields else {
+        return syn::Error::new_spanned(&async_struct, "expected a tuple struct")
+            .to_compile_error()
+            .into();
+    };
+    let Some(inner_field) = fields.unnamed.first() else {
+        return syn::Error::new_spanned(&async_struct, "expected at least one field")
+            .to_compile_error()
+            .into();
+    };
+    let inner_ty = &inner_field.ty;
+    let sync_doc = format!("Synchronous wrapper for `{async_ident}`.");
+
+    quote! {
+        #async_struct
+
+        #[doc = #sync_doc]
+        #(#forwarded_attrs)*
+        #vis struct #sync_ident(#inner_ty);
+
+        #[pymethods]
+        impl #async_ident {
+            /// Whether this client executes requests asynchronously.
+            #[getter]
+            pub fn is_async(&self) -> bool {
+                true
+            }
+
+            /// Return a synchronous client backed by the same underlying connection.
+            pub fn to_sync(&self) -> #sync_ident {
+                #sync_ident(self.0.clone())
+            }
+        }
+
+        #[pymethods]
+        impl #sync_ident {
+            /// Whether this client executes requests asynchronously.
+            #[getter]
+            pub fn is_async(&self) -> bool {
+                false
+            }
+
+            /// Return an asynchronous client backed by the same underlying connection.
+            pub fn to_async(&self) -> #async_ident {
+                #async_ident(self.0.clone())
+            }
+        }
+    }
+    .into()
+}
 
 /// Generates a synchronous `#[pymethods]` twin for an async PyO3 client `impl` block.
 ///
 /// Place this attribute **above** `#[pymethods]`:
 ///
 /// ```ignore
-/// #[bugbite_python_macros::make_sync(BugzillaSync)]
+/// #[bugbite_python_macros::sync_methods(BugzillaSync)]
 /// #[pymethods]
 /// impl Bugzilla { ... }
 /// ```
@@ -22,7 +97,7 @@ use syn::{Expr, ExprCall, ImplItem, ImplItemFn, ItemImpl, Path, Stmt, parse_macr
 /// - Constructors (`#[new]`, `#[classmethod]`) and synchronous methods/getters are
 ///   cloned unchanged.
 #[proc_macro_attribute]
-pub fn make_sync(attr: TokenStream, item: TokenStream) -> TokenStream {
+pub fn sync_methods(attr: TokenStream, item: TokenStream) -> TokenStream {
     let sync_ident = parse_macro_input!(attr as Path);
     let async_impl = parse_macro_input!(item as ItemImpl);
 
@@ -64,14 +139,14 @@ fn transform_async_method(method: &mut ImplItemFn) -> syn::Result<()> {
     else {
         return Err(syn::Error::new_spanned(
             &method.sig,
-            "async method in #[make_sync] must end with `future_into_py(py, fut)`",
+            "async method in #[sync_methods] must end with `future_into_py(py, fut)`",
         ));
     };
 
     let Expr::Path(expr_path) = &mut **func else {
         return Err(syn::Error::new_spanned(
             func,
-            "async method in #[make_sync] must end with `future_into_py(py, fut)`",
+            "async method in #[sync_methods] must end with `future_into_py(py, fut)`",
         ));
     };
 
@@ -83,7 +158,7 @@ fn transform_async_method(method: &mut ImplItemFn) -> syn::Result<()> {
     {
         return Err(syn::Error::new_spanned(
             expr_path,
-            "async method in #[make_sync] must end with `future_into_py(py, fut)`",
+            "async method in #[sync_methods] must end with `future_into_py(py, fut)`",
         ));
     }
 

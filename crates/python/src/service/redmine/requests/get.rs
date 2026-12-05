@@ -1,5 +1,5 @@
 use bugbite::traits::RequestSend;
-use bugbite_python_macros::make_sync;
+use bugbite_python_macros::sync_methods;
 use pyo3::prelude::*;
 use pyo3_async_runtimes::tokio::future_into_py;
 
@@ -7,7 +7,7 @@ use crate::args::{ItemId, Variadic};
 use crate::service::redmine::Issue;
 use crate::service::redmine::{Redmine, RedmineSync};
 
-#[make_sync(RedmineSync)]
+#[sync_methods(RedmineSync)]
 #[pymethods]
 impl Redmine {
     /// Fetch one or more issues by ID.

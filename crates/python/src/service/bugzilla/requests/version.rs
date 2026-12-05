@@ -1,11 +1,11 @@
 use bugbite::traits::RequestSend;
-use bugbite_python_macros::make_sync;
+use bugbite_python_macros::sync_methods;
 use pyo3::prelude::*;
 use pyo3_async_runtimes::tokio::future_into_py;
 
 use crate::service::bugzilla::{Bugzilla, BugzillaSync};
 
-#[make_sync(BugzillaSync)]
+#[sync_methods(BugzillaSync)]
 #[pymethods]
 impl Bugzilla {
     /// Retrieve the Bugzilla server version.

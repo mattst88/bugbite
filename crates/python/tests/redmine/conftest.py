@@ -17,9 +17,8 @@ def client_sync(make_client, server) -> RedmineSync:
 
 
 @pytest.fixture(
-    params=[("client_async", True), ("client_sync", False)],
+    params=["client_async", "client_sync"],
     ids=["async", "sync"],
 )
 def client(request):
-    fixture_name, is_async = request.param
-    return Client(request.getfixturevalue(fixture_name), is_async=is_async)
+    return Client(request.getfixturevalue(request.param))

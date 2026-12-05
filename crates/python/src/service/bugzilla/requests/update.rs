@@ -2,7 +2,7 @@ use std::str::FromStr;
 
 use bugbite::service::bugzilla::update;
 use bugbite::traits::{Merge, RequestSend, RequestTemplate};
-use bugbite_python_macros::make_sync;
+use bugbite_python_macros::sync_methods;
 use derive_more::Display;
 use indexmap::IndexMap;
 use jiff::{Timestamp, tz::TimeZone};
@@ -268,7 +268,7 @@ impl FieldChange {
     }
 }
 
-#[make_sync(BugzillaSync)]
+#[sync_methods(BugzillaSync)]
 #[pymethods]
 impl Bugzilla {
     /// Update bug(s).

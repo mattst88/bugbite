@@ -1,6 +1,6 @@
 use bugbite::service::bugzilla::create::Parameters;
 use bugbite::traits::{Merge, RequestSend, RequestTemplate};
-use bugbite_python_macros::make_sync;
+use bugbite_python_macros::sync_methods;
 use indexmap::IndexMap;
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
@@ -104,7 +104,7 @@ impl Merge<Params> for Parameters {
     }
 }
 
-#[make_sync(BugzillaSync)]
+#[sync_methods(BugzillaSync)]
 #[pymethods]
 impl Bugzilla {
     /// Create a new bug.
