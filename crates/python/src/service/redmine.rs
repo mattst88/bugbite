@@ -21,10 +21,10 @@ pub(crate) struct Redmine(redmine::Redmine);
 #[pyclass(module = "bugbite.redmine", frozen)]
 pub(crate) struct RedmineSync(redmine::Redmine);
 
-impl TryFrom<bugbite::service::redmine::ServiceBuilder> for Redmine {
+impl TryFrom<redmine::ServiceBuilder> for Redmine {
     type Error = PyErr;
 
-    fn try_from(value: bugbite::service::redmine::ServiceBuilder) -> Result<Self, Self::Error> {
+    fn try_from(value: redmine::ServiceBuilder) -> Result<Self, Self::Error> {
         let service = value.build()?;
         Ok(Self(service))
     }

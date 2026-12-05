@@ -22,10 +22,10 @@ pub(crate) struct Bugzilla(bugzilla::Bugzilla);
 #[pyclass(module = "bugbite.bugzilla", frozen)]
 pub(crate) struct BugzillaSync(bugzilla::Bugzilla);
 
-impl TryFrom<bugbite::service::bugzilla::ServiceBuilder> for Bugzilla {
+impl TryFrom<bugzilla::ServiceBuilder> for Bugzilla {
     type Error = PyErr;
 
-    fn try_from(value: bugbite::service::bugzilla::ServiceBuilder) -> Result<Self, Self::Error> {
+    fn try_from(value: bugzilla::ServiceBuilder) -> Result<Self, Self::Error> {
         let service = value.build()?;
         Ok(Self(service))
     }
