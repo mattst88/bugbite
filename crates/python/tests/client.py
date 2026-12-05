@@ -10,10 +10,7 @@ class Client:
     def __getattr__(self, name):
         """Delegate attribute access, running sync callables off the event loop."""
         attr = getattr(self._client, name)
-        if not callable(attr):
-            return attr
-
-        if self._client.is_async:
+        if not callable(attr) or self._client.is_async:
             return attr
 
         async def _sync_call(*args, **kwargs):
