@@ -102,8 +102,6 @@ impl fmt::Display for FieldChange {
 #[derive(Deserialize, Debug, Eq, PartialEq)]
 pub struct BugChange {
     pub id: u64,
-    #[serde(rename = "alias")]
-    _alias: Vec<String>,
     #[serde(rename = "last_change_time")]
     pub updated: Timestamp,
     #[serde(skip)]
