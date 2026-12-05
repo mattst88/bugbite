@@ -4,8 +4,65 @@ import pytest
 from bugbite import BugbiteError
 from bugbite.bugzilla import Bugzilla, BugzillaSync
 
+from .constants import REQUIRED_FIELDS_WITHOUT_DEFAULTS
 
-def test_invalid_url_raises():
-    for cls in [Bugzilla, BugzillaSync]:
-        with pytest.raises(BugbiteError):
-            cls("not-a-valid-url")
+CLIENTS = [Bugzilla, BugzillaSync]
+
+
+@pytest.mark.parametrize("cls", CLIENTS)
+def test_no_base(cls):
+    with pytest.raises(TypeError):
+        cls()
+
+
+@pytest.mark.parametrize("cls", CLIENTS)
+def test_invalid_url_raises(cls):
+    with pytest.raises(BugbiteError, match="invalid URL"):
+        cls("not-a-valid-url")
+
+
+@pytest.mark.parametrize("cls", CLIENTS)
+def test_kwargs(cls):
+    with pytest.raises(TypeError):
+        cls("http://foo.bar", "name")
+
+
+@pytest.mark.parametrize("cls", CLIENTS)
+def test_new(cls):
+    cls("http://foo.bar", name="name", key="key")
+
+
+async def test_from_env(server):
+    # invalid
+    with pytest.raises(TypeError, match="unexpected keyword argument"):
+        Bugzilla.from_env("http://foo.bar", name="name", key="key")
+
+    server.respond_every(200, "bugzilla/create/creation.json")
+    kwargs = {field: "value" for field in REQUIRED_FIELDS_WITHOUT_DEFAULTS}
+
+    # no auth available
+    with pytest.raises(BugbiteError, match="authentication required"):
+        client = Bugzilla.from_env(server.url)
+        await client.create(**kwargs)
+
+    # auth from generic service vars
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setenv("BUGBITE_BUGZILLA_KEY", "key")
+        client = Bugzilla.from_env(server.url)
+        await client.create(**kwargs)
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setenv("BUGBITE_BUGZILLA_USER", "user")
+        mp.setenv("BUGBITE_BUGZILLA_PASSWORD", "password")
+        client = Bugzilla.from_env(server.url)
+        await client.create(**kwargs)
+
+    # auth from connection specific vars
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setenv("BUGBITE_FOOBAR_KEY", "key")
+        client = Bugzilla.from_env(server.url, name="foobar")
+        await client.create(**kwargs)
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setenv("BUGBITE_FOOBAR_USER", "user")
+        mp.setenv("BUGBITE_FOOBAR_PASSWORD", "password")
+        client = Bugzilla.from_env(server.url, name="foobar")
+        await client.create(**kwargs)

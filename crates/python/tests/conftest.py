@@ -1,5 +1,6 @@
 """Fixtures for generic clients and mock servers."""
 
+import os
 import re
 from pathlib import Path
 
@@ -100,3 +101,11 @@ def make_client():
 @pytest.fixture
 def server(httpserver: HTTPServer, testdata_dir: Path) -> MockServer:
     return MockServer(httpserver, testdata_dir)
+
+
+@pytest.fixture(autouse=True)
+def clean_env(monkeypatch):
+    """Unset external bugbite environment variables for test isolation."""
+    for key in list(os.environ):
+        if key.startswith("BUGBITE_"):
+            monkeypatch.delenv(key, raising=False)
