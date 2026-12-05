@@ -15,22 +15,18 @@ mod search;
 
 /// Asynchronous client for interacting with a Redmine instance.
 #[pyclass(module = "bugbite.redmine", frozen)]
-pub(crate) struct Redmine {
-    service: redmine::Redmine,
-}
+pub(crate) struct Redmine(redmine::Redmine);
 
 /// Synchronous client for interacting with a Redmine instance.
 #[pyclass(module = "bugbite.redmine", frozen)]
-pub(crate) struct RedmineSync {
-    service: redmine::Redmine,
-}
+pub(crate) struct RedmineSync(redmine::Redmine);
 
 impl TryFrom<bugbite::service::redmine::ServiceBuilder> for Redmine {
     type Error = PyErr;
 
     fn try_from(value: bugbite::service::redmine::ServiceBuilder) -> Result<Self, Self::Error> {
         let service = value.build()?;
-        Ok(Self { service })
+        Ok(Self(service))
     }
 }
 
@@ -63,7 +59,7 @@ impl Redmine {
         }
 
         let service = builder.build()?;
-        Ok(Self { service })
+        Ok(Self(service))
     }
 
     /// Create a new service client using credentials from environment variables.
@@ -81,7 +77,7 @@ impl Redmine {
         }
 
         let service = builder.from_env()?.build()?;
-        Ok(Self { service })
+        Ok(Self(service))
     }
 
     #[pyo3(signature = (*ids, comments = false))]
@@ -92,7 +88,7 @@ impl Redmine {
         comments: bool,
     ) -> PyResult<Bound<'py, PyAny>> {
         let ids = Vec::<u64>::try_from(ids)?;
-        let request = self.service.get(ids).comments(comments);
+        let request = self.0.get(ids).comments(comments);
 
         future_into_py(py, async move {
             let issues = request.send().await?;
@@ -102,7 +98,7 @@ impl Redmine {
 
     #[pyo3(signature = (**kwds))]
     fn search(&self, kwds: Option<&Bound<'_, PyDict>>) -> PyResult<search::SearchRequest> {
-        let mut req: search::SearchRequest = self.service.search().into();
+        let mut req: search::SearchRequest = self.0.search().into();
 
         if let Some(values) = kwds {
             for (key, value) in values {

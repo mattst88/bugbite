@@ -16,22 +16,18 @@ mod search;
 
 /// Asynchronous client for interacting with a Bugzilla instance.
 #[pyclass(module = "bugbite.bugzilla", frozen)]
-pub(crate) struct Bugzilla {
-    service: bugzilla::Bugzilla,
-}
+pub(crate) struct Bugzilla(bugzilla::Bugzilla);
 
 /// Synchronous client for interacting with a Bugzilla instance.
 #[pyclass(module = "bugbite.bugzilla", frozen)]
-pub(crate) struct BugzillaSync {
-    service: bugzilla::Bugzilla,
-}
+pub(crate) struct BugzillaSync(bugzilla::Bugzilla);
 
 impl TryFrom<bugbite::service::bugzilla::ServiceBuilder> for Bugzilla {
     type Error = PyErr;
 
     fn try_from(value: bugbite::service::bugzilla::ServiceBuilder) -> Result<Self, Self::Error> {
         let service = value.build()?;
-        Ok(Self { service })
+        Ok(Self(service))
     }
 }
 
@@ -71,7 +67,7 @@ impl Bugzilla {
         }
 
         let service = builder.build()?;
-        Ok(Self { service })
+        Ok(Self(service))
     }
 
     /// Create a new Bugzilla client using credentials from environment variables.
@@ -96,7 +92,7 @@ impl Bugzilla {
         }
 
         let service = builder.from_env()?.build()?;
-        Ok(Self { service })
+        Ok(Self(service))
     }
 
     /// Retrieve comments for one or more bugs.
@@ -112,7 +108,7 @@ impl Bugzilla {
         py: Python<'py>,
         ids: Variadic<ItemId>,
     ) -> PyResult<Bound<'py, PyAny>> {
-        let request = self.service.comment_get(ids);
+        let request = self.0.comment_get(ids);
 
         future_into_py(py, async move {
             let comments = request.send().await?;
@@ -160,7 +156,7 @@ impl Bugzilla {
         py: Python<'py>,
         kwargs: Option<&Bound<'py, PyDict>>,
     ) -> PyResult<Bound<'py, PyAny>> {
-        let fut = requests::create::send(&self.service, kwargs)?;
+        let fut = requests::create::send(&self.0, kwargs)?;
         future_into_py(py, fut)
     }
 
@@ -181,7 +177,7 @@ impl Bugzilla {
         comments: bool,
         history: bool,
     ) -> PyResult<Bound<'py, PyAny>> {
-        let request = self.service.get(ids).comments(comments).history(history);
+        let request = self.0.get(ids).comments(comments).history(history);
 
         future_into_py(py, async move {
             let bugs = request.send().await?;
@@ -191,7 +187,7 @@ impl Bugzilla {
 
     #[pyo3(signature = (**kwds))]
     fn search(&self, kwds: Option<&Bound<'_, PyDict>>) -> PyResult<search::SearchRequest> {
-        let mut req: search::SearchRequest = self.service.search().into();
+        let mut req: search::SearchRequest = self.0.search().into();
 
         if let Some(values) = kwds {
             for (key, value) in values {
@@ -257,7 +253,7 @@ impl Bugzilla {
         ids: Variadic<ItemId>,
         kwargs: Option<&Bound<'py, PyDict>>,
     ) -> PyResult<Bound<'py, PyAny>> {
-        let fut = requests::update::send(&self.service, ids, kwargs)?;
+        let fut = requests::update::send(&self.0, ids, kwargs)?;
         future_into_py(py, fut)
     }
 
@@ -266,7 +262,7 @@ impl Bugzilla {
     /// Returns:
     ///     str: Bugzilla server version string.
     fn version<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
-        let request = self.service.version();
+        let request = self.0.version();
         future_into_py(py, async move { Ok(request.send().await?) })
     }
 }
