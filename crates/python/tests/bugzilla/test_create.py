@@ -1,3 +1,5 @@
+"""Tests for the Bugzilla client create method."""
+
 import pytest
 from bugbite import BugbiteError
 

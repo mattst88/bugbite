@@ -1,3 +1,5 @@
+"""Fixtures for Bugzilla clients targeting a docker instance."""
+
 import pytest
 from bugbite.bugzilla import Bugzilla
 

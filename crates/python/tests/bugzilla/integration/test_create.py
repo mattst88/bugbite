@@ -1,3 +1,6 @@
+"""Integration tests for the Bugzilla client create method."""
+
+
 async def test_create_bug(client):
     """Create a bug."""
     kwargs = {

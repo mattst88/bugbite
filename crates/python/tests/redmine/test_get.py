@@ -1,3 +1,5 @@
+"""Tests for the Redmine client get method."""
+
 import pytest
 from bugbite import BugbiteError
 

@@ -1,3 +1,5 @@
+"""Tests for synchronous and asynchronous Redmine client creation."""
+
 import pytest
 from bugbite import BugbiteError
 from bugbite.redmine import Redmine, RedmineSync

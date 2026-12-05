@@ -1,3 +1,5 @@
+"""Fixtures for generic clients and mock servers."""
+
 import re
 from pathlib import Path
 

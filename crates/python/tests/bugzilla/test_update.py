@@ -1,3 +1,5 @@
+"""Tests for the Bugzilla client update method."""
+
 from datetime import datetime
 
 import pytest

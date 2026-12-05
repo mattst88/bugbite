@@ -1,3 +1,5 @@
+"""Fixtures for Redmine clients."""
+
 import pytest
 from bugbite.redmine import Redmine, RedmineSync
 

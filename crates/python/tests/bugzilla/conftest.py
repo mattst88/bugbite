@@ -1,3 +1,5 @@
+"""Fixtures for Bugzilla clients."""
+
 import pytest
 from bugbite.bugzilla import Bugzilla, BugzillaSync
 

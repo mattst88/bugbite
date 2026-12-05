@@ -1,3 +1,5 @@
+"""Tests for synchronous and asynchronous Bugzilla client creation."""
+
 import pytest
 from bugbite import BugbiteError
 from bugbite.bugzilla import Bugzilla, BugzillaSync
