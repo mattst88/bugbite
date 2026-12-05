@@ -221,6 +221,8 @@ jobs:
           # extract extension module from wheel to inspect coverage data
           unzip -j artifacts/*.whl '*.so' -d artifacts/bin
 
+          # generate coverage report
+          mkdir -p coverage
           args=(
             artifacts
             --binary-path artifacts/bin
@@ -230,14 +232,18 @@ jobs:
             --branch
             --ignore-not-existing
             --ignore '/*'
-            --output-path rust-coverage.lcov
+            --output-path coverage/lcov,coverage/summary.md
           )
           grcov "${args[@]}"
+
+          # output coverage summary
+          cat coverage/summary.md
+          cat coverage/summary.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@v7.1.1
         with:
-          files: ./rust-coverage.lcov
+          files: coverage/lcov
           disable_search: true
           flags: python
           name: python-bindings
