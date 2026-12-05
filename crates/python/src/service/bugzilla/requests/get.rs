@@ -1,0 +1,37 @@
+use bugbite::traits::RequestSend;
+use bugbite_python_macros::make_sync;
+use pyo3::prelude::*;
+use pyo3_async_runtimes::tokio::future_into_py;
+
+use crate::args::{ItemId, Variadic};
+use crate::service::bugzilla::Bug;
+use crate::service::bugzilla::{Bugzilla, BugzillaSync};
+
+#[make_sync(BugzillaSync)]
+#[pymethods]
+impl Bugzilla {
+    /// Fetch one or more bugs by ID or alias.
+    ///
+    /// Args:
+    ///     *ids (int | str | list[int | str]): Bug ID(s) or alias(es) to retrieve.
+    ///     comments (bool, optional): Include bug comments in the response. Defaults to ``False``.
+    ///     history (bool, optional): Include bug change history in the response. Defaults to ``False``.
+    ///
+    /// Returns:
+    ///     list[Bug]: Matching bug objects.
+    #[pyo3(signature = (*ids, comments=false, history=false))]
+    fn get<'py>(
+        &self,
+        py: Python<'py>,
+        ids: Variadic<ItemId>,
+        comments: bool,
+        history: bool,
+    ) -> PyResult<Bound<'py, PyAny>> {
+        let request = self.0.get(ids).comments(comments).history(history);
+
+        future_into_py(py, async move {
+            let bugs = request.send().await?;
+            Ok(bugs.into_iter().map(Bug::from).collect::<Vec<_>>())
+        })
+    }
+}

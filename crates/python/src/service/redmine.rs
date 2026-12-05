@@ -1,16 +1,15 @@
 use bugbite::error::python::BugbiteError;
 use bugbite::service::{ServiceKind, redmine};
-use bugbite::traits::{RequestSend, WebClient};
+use bugbite::traits::WebClient;
 use bugbite_python_macros::make_sync;
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
-use pyo3_async_runtimes::tokio::future_into_py;
 
-use crate::args::{ItemId, Variadic};
 use crate::traits::ToStr;
 
 mod objects;
 pub(crate) use objects::*;
+pub(crate) mod requests;
 mod search;
 
 /// Asynchronous client for interacting with a Redmine instance.
@@ -74,22 +73,6 @@ impl Redmine {
 
         let service = builder.from_env()?.build()?;
         Ok(Self(service))
-    }
-
-    #[pyo3(signature = (*ids, comments = false))]
-    fn get<'py>(
-        &self,
-        py: Python<'py>,
-        ids: Variadic<ItemId>,
-        comments: bool,
-    ) -> PyResult<Bound<'py, PyAny>> {
-        let ids = Vec::<u64>::try_from(ids)?;
-        let request = self.0.get(ids).comments(comments);
-
-        future_into_py(py, async move {
-            let issues = request.send().await?;
-            Ok(issues.into_iter().map(Issue::from).collect::<Vec<_>>())
-        })
     }
 
     #[pyo3(signature = (**kwds))]

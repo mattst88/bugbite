@@ -2,15 +2,18 @@ use std::str::FromStr;
 
 use bugbite::service::bugzilla::update;
 use bugbite::traits::{Merge, RequestSend, RequestTemplate};
+use bugbite_python_macros::make_sync;
 use derive_more::Display;
 use indexmap::IndexMap;
 use jiff::{Timestamp, tz::TimeZone};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::{PyDateTime, PyDict, PyTzInfo};
+use pyo3_async_runtimes::tokio::future_into_py;
 
 use crate::args::{ItemId, OneOrMany, Strings, Variadic};
 use crate::kwargs::Kwargs;
+use crate::service::bugzilla::{Bugzilla, BugzillaSync};
 
 struct Params {
     alias: Option<OneOrMany<SetChange<String>>>,
@@ -261,29 +264,69 @@ impl FieldChange {
     }
 }
 
-pub(crate) fn send(
-    service: &update::Bugzilla,
-    ids: Variadic<ItemId>,
-    kwargs: Option<&Bound<'_, PyDict>>,
-) -> PyResult<impl std::future::Future<Output = PyResult<Vec<BugChange>>> + Send + use<>> {
-    let mut kwargs = Kwargs::try_from(kwargs)?;
-    let template: Option<Strings> = kwargs.take("template")?;
-    let params = Params::try_from(kwargs)?;
+#[make_sync(BugzillaSync)]
+#[pymethods]
+impl Bugzilla {
+    /// Update bug(s).
+    ///
+    /// Args:
+    ///     alias (str | list[str], optional): Unique alias or sequence of aliases for the bug.
+    ///     assignee (str, optional): Login name of the user to assign the bug to.
+    ///     blocks (int | list[int], optional): Bug ID(s) that this bug blocks.
+    ///     cc (str | list[str], optional): User login name(s) to add to the CC list.
+    ///     comment (str, optional): Comment to add to the bug.
+    ///     comment_is_private (bool, optional): Enable/disable comment privacy.
+    ///     component (str, optional): Name of a valid component within the target product.
+    ///     depends (int | list[int], optional): Bug ID(s) that this bug depends on.
+    ///     duplicate_of (int, optional): Bug ID that this bug is a duplicate of.
+    ///     description (str, optional): Initial detailed description (first comment) of the bug.
+    ///     groups (str | list[str], optional): Group name(s) to put the bug into.
+    ///     keywords (str | list[str], optional): Keyword(s) to attach to the bug.
+    ///     os (str, optional): Operating system (e.g. ``"Linux"``, ``"All"``).
+    ///     platform (str, optional): Hardware platform (e.g. ``"All"``, ``"PC"``).
+    ///     priority (str, optional): Priority level (e.g. ``"Normal"``, ``"High"``).
+    ///     product (str, optional): Name of the product the bug is being filed against.
+    ///     qa (str, optional): Login name of the QA contact for the bug.
+    ///     resolution (str, optional): Initial resolution if creating a closed bug (e.g. ``"FIXED"``).
+    ///     see_also (str | list[str], optional): External URL(s) or bug reference(s) to link.
+    ///     severity (str, optional): Severity level (e.g. ``"normal"``, ``"major"``, ``"enhancement"``).
+    ///     status (str, optional): Initial bug status (defaults to the server's default status).
+    ///     summary (str, optional): Brief one-line summary of the bug.
+    ///     target (str, optional): Target milestone for the bug.
+    ///     url (str, optional): URL associated with the bug.
+    ///     version (str, optional): Product version the bug was found in.
+    ///     whiteboard (str, optional): Status whiteboard text.
+    ///     template (str | list[str], optional): Load parameters from TOML template file(s).
+    ///     **custom_fields (Any): Additional custom fields (e.g. ``cf_foo_bar="..."``).
+    ///
+    /// Returns:
+    ///     int: The newly created bug ID.
+    #[pyo3(signature = (*ids, **kwargs))]
+    fn update<'py>(
+        &self,
+        py: Python<'py>,
+        ids: Variadic<ItemId>,
+        kwargs: Option<&Bound<'py, PyDict>>,
+    ) -> PyResult<Bound<'py, PyAny>> {
+        let mut kwargs = Kwargs::try_from(kwargs)?;
+        let template: Option<Strings> = kwargs.take("template")?;
+        let params = Params::try_from(kwargs)?;
 
-    let mut request = service.update(ids);
+        let mut request = self.0.update(ids);
 
-    // merge attributes from templates
-    if let Some(values) = template {
-        for value in values {
-            request.load_template(&value)?;
+        // merge attributes from templates
+        if let Some(values) = template {
+            for value in values {
+                request.load_template(&value)?;
+            }
         }
+
+        // function parameters override template
+        request.params.merge(params);
+
+        future_into_py(py, async move {
+            let changes = request.send().await?;
+            Ok(changes.into_iter().map(BugChange::from).collect::<Vec<_>>())
+        })
     }
-
-    // function parameters override template
-    request.params.merge(params);
-
-    Ok(async move {
-        let changes = request.send().await?;
-        Ok(changes.into_iter().map(BugChange::from).collect::<Vec<_>>())
-    })
 }
