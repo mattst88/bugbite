@@ -4,7 +4,8 @@ use pyo3::types::{PyDateTime, PyFrozenSet};
 
 use crate::utils::datetime;
 
-#[pyclass(module = "bugbite.bugzilla")]
+#[pyclass(module = "bugbite.bugzilla", frozen, eq)]
+#[derive(Debug, PartialEq, Eq)]
 pub(crate) struct Bug(bugzilla::Bug);
 
 #[pymethods]

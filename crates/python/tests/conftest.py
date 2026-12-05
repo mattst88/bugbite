@@ -55,15 +55,32 @@ class MockServer:
     def url(self) -> str:
         return self._httpserver.url_for("/")
 
+    def respond_every(self, status: int, path_or_data: str, target: str = ".*") -> None:
+        """Respond to every request for a given target."""
+        self._respond(status, path_or_data, target, oneshot=False)
+
     def respond_one(self, status: int, path_or_data: str, target: str = ".*") -> None:
         """Respond to one request for a given target."""
-        path = self._testdata_dir / path_or_data
-        if path.exists():
-            payload = path.read_text()
-        else:
-            payload = path_or_data
+        self._respond(status, path_or_data, target, oneshot=True)
 
-        self._httpserver.expect_oneshot_request(re.compile(target)).respond_with_data(
+    def _respond(
+        self,
+        status: int,
+        path_or_data: str,
+        target: str = ".*",
+        *,
+        oneshot: bool = True,
+    ) -> None:
+        """Register a permanent or oneshot response handler for a given target."""
+        path = self._testdata_dir / path_or_data
+        payload = path.read_text() if path.exists() else path_or_data
+
+        expect = (
+            self._httpserver.expect_oneshot_request
+            if oneshot
+            else self._httpserver.expect_request
+        )
+        expect(re.compile(target)).respond_with_data(
             payload,
             status=status,
             content_type="application/json",
