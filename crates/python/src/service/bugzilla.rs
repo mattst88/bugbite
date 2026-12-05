@@ -1,5 +1,5 @@
 use bugbite::error::python::BugbiteError;
-use bugbite::service::bugzilla;
+use bugbite::service::{ServiceKind, bugzilla};
 use bugbite::traits::{RequestSend, WebClient};
 use bugbite_python_macros::make_sync;
 use pyo3::prelude::*;
@@ -8,8 +8,6 @@ use pyo3_async_runtimes::tokio::future_into_py;
 
 use crate::args::{ItemId, Variadic};
 use crate::traits::ToStr;
-
-use super::ServiceKind;
 
 mod objects;
 pub(crate) use objects::*;
@@ -266,6 +264,6 @@ impl Bugzilla {
 
     #[getter]
     fn kind(&self) -> ServiceKind {
-        self.0.kind().into()
+        self.0.kind()
     }
 }
