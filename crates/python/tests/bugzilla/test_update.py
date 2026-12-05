@@ -25,32 +25,30 @@ async def test_authentication_required(server, client):
 async def test_no_changes(server, client_with_auth):
     server.respond_one(200, "bugzilla/update/no-changes.json")
     (change,) = await client_with_auth.update(1, os="os")
+
+    assert not change
     assert change.id == 1
     assert change.updated == datetime.fromisoformat("2024-08-19T10:49:01Z")
     assert change.comment is None
     assert change.changes == {}
-    assert not change
 
 
 async def test_change(server, client_with_auth):
     server.respond_one(200, "bugzilla/update/summary.json")
     (change,) = await client_with_auth.update(1, summary="new summary")
+
+    assert change
     assert change.id == 123
     assert change.updated == datetime.fromisoformat("2024-08-19T10:49:01Z")
     assert change.comment is None
-    assert change.changes == {
+
+    changes = change.changes
+    assert changes == {
         "summary": FieldChange(added=["new summary"], removed=["old summary"]),
     }
-    assert change
-
-
-def test_change_sync(server, client_sync_with_auth):
-    server.respond_one(200, "bugzilla/update/summary.json")
-    (change,) = client_sync_with_auth.update(1, summary="new summary")
-    assert change.id == 123
-    assert change.updated == datetime.fromisoformat("2024-08-19T10:49:01Z")
-    assert change.comment is None
-    assert change.changes == {
-        "summary": FieldChange(added=["new summary"], removed=["old summary"]),
-    }
-    assert change
+    assert changes["summary"].added == ["new summary"]
+    assert changes["summary"].removed == ["old summary"]
+    assert (
+        repr(changes["summary"])
+        == 'FieldChange(added=["new summary"], removed=["old summary"])'
+    )

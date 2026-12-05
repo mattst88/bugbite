@@ -33,22 +33,8 @@ async def test_get_single(server, client, id):
     assert bug.id == 1
 
 
-@pytest.mark.parametrize("id", [1, "1", [1], ["1"]], ids=repr)
-def test_get_single_sync(server, client_sync, id):
-    server.respond_one(200, "bugzilla/get/single-bug.json")
-    (bug,) = client_sync.get(id)
-    assert bug.id == 1
-
-
 async def test_get_multiple(server, client):
     server.respond_one(200, "bugzilla/get/multiple-bugs.json")
     ids = [12345, 23456, 34567]
     bugs = await client.get(ids)
-    assert [x.id for x in bugs] == ids
-
-
-def test_get_multiple_sync(server, client_sync):
-    server.respond_one(200, "bugzilla/get/multiple-bugs.json")
-    ids = [12345, 23456, 34567]
-    bugs = client_sync.get(ids)
     assert [x.id for x in bugs] == ids

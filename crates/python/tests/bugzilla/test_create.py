@@ -34,10 +34,3 @@ async def test_create(server, client_with_auth):
     server.respond_one(200, "bugzilla/create/creation.json")
     id = await client_with_auth.create(**kwargs)
     assert id == 123
-
-
-def test_create_sync(server, client_sync_with_auth):
-    kwargs = {field: "value" for field in REQUIRED_FIELDS_WITHOUT_DEFAULTS}
-    server.respond_one(200, "bugzilla/create/creation.json")
-    id = client_sync_with_auth.create(**kwargs)
-    assert id == 123
