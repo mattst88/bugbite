@@ -1,5 +1,4 @@
-use bugbite::service::{bugzilla, redmine};
-use pyo3::exceptions::PyKeyError;
+use pyo3::exceptions::{PyKeyError, PyValueError};
 use pyo3::prelude::*;
 
 use crate::service;
@@ -15,14 +14,14 @@ impl Config {
         Ok(Self(config))
     }
 
-    /// Get a bugzilla service using a configured connection.
-    fn bugzilla(&self, name: &str) -> PyResult<service::bugzilla::Bugzilla> {
-        bugzilla::Bugzilla::config_builder(&self.0, Some(name))?.try_into()
-    }
+    /// Get a service instance using a configured connection name.
+    fn service(&self, name: &str) -> PyResult<service::Service> {
+        let Some(config) = self.0.services.get(name) else {
+            return Err(PyValueError::new_err(format!("unknown connection: {name}")));
+        };
 
-    /// Get a redmine service using a configured connection.
-    fn redmine(&self, name: &str) -> PyResult<service::redmine::Redmine> {
-        redmine::Redmine::config_builder(&self.0, Some(name))?.try_into()
+        let config: service::Config = config.clone().into();
+        config.try_into()
     }
 
     fn __iter__(&self) -> PyResult<_Iter> {

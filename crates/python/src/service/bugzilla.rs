@@ -1,6 +1,6 @@
 use bugbite::error::python::BugbiteError;
 use bugbite::service::bugzilla;
-use bugbite::traits::RequestSend;
+use bugbite::traits::{RequestSend, WebClient};
 use bugbite_python_macros::make_sync;
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
@@ -8,6 +8,8 @@ use pyo3_async_runtimes::tokio::future_into_py;
 
 use crate::args::{ItemId, Variadic};
 use crate::traits::ToStr;
+
+use super::ServiceKind;
 
 mod objects;
 pub(crate) use objects::*;
@@ -44,7 +46,7 @@ impl Bugzilla {
     ///     password (str, optional): Bugzilla password for password-based authentication.
     #[new]
     #[pyo3(signature = (base, *, name=None, key=None, user=None, password=None))]
-    fn new(
+    pub(crate) fn new(
         base: &str,
         name: Option<&str>,
         key: Option<&str>,
@@ -78,13 +80,9 @@ impl Bugzilla {
     ///
     /// Returns:
     ///     Bugzilla: Configured Bugzilla service client.
-    #[classmethod]
+    #[staticmethod]
     #[pyo3(signature = (base, *, name=None))]
-    fn from_env(
-        _cls: &Bound<'_, pyo3::types::PyType>,
-        base: &str,
-        name: Option<&str>,
-    ) -> PyResult<Self> {
+    pub(crate) fn from_env(base: &str, name: Option<&str>) -> PyResult<Self> {
         let mut builder = bugzilla::Bugzilla::builder(base)?;
 
         if let Some(name) = name {
@@ -264,5 +262,10 @@ impl Bugzilla {
     fn version<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
         let request = self.0.version();
         future_into_py(py, async move { Ok(request.send().await?) })
+    }
+
+    #[getter]
+    fn kind(&self) -> ServiceKind {
+        self.0.kind().into()
     }
 }

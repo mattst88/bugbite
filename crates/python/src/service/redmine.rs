@@ -1,6 +1,6 @@
 use bugbite::error::python::BugbiteError;
 use bugbite::service::redmine;
-use bugbite::traits::RequestSend;
+use bugbite::traits::{RequestSend, WebClient};
 use bugbite_python_macros::make_sync;
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
@@ -8,6 +8,8 @@ use pyo3_async_runtimes::tokio::future_into_py;
 
 use crate::args::{ItemId, Variadic};
 use crate::traits::ToStr;
+
+use super::ServiceKind;
 
 mod objects;
 pub(crate) use objects::*;
@@ -36,7 +38,7 @@ impl Redmine {
     /// Create a new service client.
     #[new]
     #[pyo3(signature = (base, *, name=None, key=None, user=None, password=None))]
-    fn new(
+    pub(crate) fn new(
         base: &str,
         name: Option<&str>,
         key: Option<&str>,
@@ -63,13 +65,9 @@ impl Redmine {
     }
 
     /// Create a new service client using credentials from environment variables.
-    #[classmethod]
+    #[staticmethod]
     #[pyo3(signature = (base, *, name=None))]
-    fn from_env(
-        _cls: &Bound<'_, pyo3::types::PyType>,
-        base: &str,
-        name: Option<&str>,
-    ) -> PyResult<Self> {
+    pub(crate) fn from_env(base: &str, name: Option<&str>) -> PyResult<Self> {
         let mut builder = redmine::Redmine::builder(base)?;
 
         if let Some(name) = name {
@@ -118,5 +116,10 @@ impl Redmine {
         }
 
         Ok(req)
+    }
+
+    #[getter]
+    fn kind(&self) -> ServiceKind {
+        self.0.kind().into()
     }
 }
