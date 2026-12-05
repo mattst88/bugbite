@@ -6,6 +6,7 @@ mod kwargs;
 mod macros;
 mod service;
 mod traits;
+mod types;
 mod utils;
 
 /// Python library for bugbite.

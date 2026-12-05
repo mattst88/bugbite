@@ -1,9 +1,9 @@
 use bugbite::service::bugzilla;
 use derive_more::Display;
 use pyo3::prelude::*;
-use pyo3::types::{PyDateTime, PyFrozenSet};
+use pyo3::types::PyFrozenSet;
 
-use crate::utils::datetime;
+use crate::types::PyTimestamp;
 
 #[pyclass(module = "bugbite.bugzilla", frozen, eq, str)]
 #[derive(Debug, PartialEq, Eq, Display)]
@@ -22,13 +22,13 @@ impl Bug {
     }
 
     #[getter]
-    fn created<'a>(&self, py: Python<'a>) -> PyResult<Option<Bound<'a, PyDateTime>>> {
-        self.0.created.map(|x| datetime(x, py)).transpose()
+    fn created(&self) -> Option<PyTimestamp> {
+        self.0.created.map(PyTimestamp)
     }
 
     #[getter]
-    fn updated<'a>(&self, py: Python<'a>) -> PyResult<Option<Bound<'a, PyDateTime>>> {
-        self.0.updated.map(|x| datetime(x, py)).transpose()
+    fn updated(&self) -> Option<PyTimestamp> {
+        self.0.updated.map(PyTimestamp)
     }
 
     #[getter]
@@ -200,8 +200,8 @@ impl Comment {
     }
 
     #[getter]
-    fn created<'a>(&self, py: Python<'a>) -> PyResult<Bound<'a, PyDateTime>> {
-        datetime(self.0.created, py)
+    fn created(&self) -> PyTimestamp {
+        PyTimestamp(self.0.created)
     }
 
     #[getter]
@@ -228,8 +228,8 @@ impl Event {
     }
 
     #[getter]
-    fn when<'a>(&self, py: Python<'a>) -> PyResult<Bound<'a, PyDateTime>> {
-        datetime(self.0.when, py)
+    fn when(&self) -> PyTimestamp {
+        PyTimestamp(self.0.when)
     }
 
     #[getter]
