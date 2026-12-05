@@ -1,4 +1,3 @@
-use bugbite::error::python::BugbiteError;
 use pyo3::prelude::*;
 
 mod args;
@@ -13,10 +12,8 @@ mod utils;
 #[pymodule]
 #[pyo3(name = "bugbite")]
 mod ext {
-    use super::*;
-
     #[pymodule_export]
-    use BugbiteError;
+    use bugbite::error::python::BugbiteError;
 
     #[pymodule_export]
     use crate::service::bugzilla::ext as bugzilla;
