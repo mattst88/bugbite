@@ -5,7 +5,7 @@ pub mod objects;
 #[cfg(feature = "output")]
 pub mod output;
 pub mod query;
-pub(crate) mod serde;
+pub mod serde;
 pub mod service;
 #[cfg(feature = "test")]
 pub mod test;
