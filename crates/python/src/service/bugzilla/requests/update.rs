@@ -154,7 +154,11 @@ impl Merge<Params> for update::Parameters {
             version: other.version,
             whiteboard: other.whiteboard,
             custom_fields: other.custom_fields,
-            ..Default::default()
+
+            // TODO: currently unhandled fields
+            comment_from: None,
+            comment_privacy: None,
+            flags: None,
         };
 
         self.merge(params)
