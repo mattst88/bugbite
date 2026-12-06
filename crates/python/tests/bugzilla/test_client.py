@@ -32,6 +32,25 @@ def test_new(cls):
     cls("http://foo.bar", name="name", key="key")
 
 
+async def test_conversion(server):
+    """Test converting between async and sync clients."""
+    server.respond_every(200, "bugzilla/get/single-bug.json")
+
+    async_client = Bugzilla(server.url)
+    (bug1,) = await async_client.get(1)
+    converted_sync = async_client.to_sync()
+    assert not converted_sync.is_async
+    (bug2,) = converted_sync.get(1)
+
+    sync_client = BugzillaSync(server.url)
+    (bug3,) = sync_client.get(1)
+    converted_async = sync_client.to_async()
+    assert converted_async.is_async
+    (bug4,) = await converted_async.get(1)
+
+    assert bug1 == bug2 == bug3 == bug4
+
+
 async def test_from_env(server):
     # invalid
     with pytest.raises(TypeError, match="unexpected keyword argument"):

@@ -14,7 +14,7 @@ async def test_eq(server, client):
 
 
 async def test_attrs(server, client):
-    server.respond_every(200, "bugzilla/get/single-bug.json")
+    server.respond_one(200, "bugzilla/get/single-bug.json")
     (bug,) = await client.get(1)
     attrs = bug.to_dict()
     assert attrs == {
