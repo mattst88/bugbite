@@ -2,7 +2,10 @@ use bugbite::service::bugzilla;
 use bugbite_python_macros::DictSerde;
 use derive_more::Display;
 use indexmap::IndexSet;
+use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
+use pyo3::types::PyDict;
+use pythonize::pythonize;
 
 use crate::types::{FrozenSet, Timestamp};
 
@@ -160,6 +163,14 @@ impl Bug {
     #[getter]
     fn history(&self) -> Vec<Event> {
         self.0.history.clone().into_iter().map(Into::into).collect()
+    }
+
+    /// Custom fields (`cf_*`) attached to the bug.
+    #[getter]
+    fn custom_fields<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyDict>> {
+        let obj = pythonize(py, &self.0.custom_fields)
+            .map_err(|e| PyValueError::new_err(e.to_string()))?;
+        Ok(obj.cast_into()?)
     }
 }
 
