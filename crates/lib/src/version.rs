@@ -7,17 +7,26 @@ use crate::tls::ACTIVE_TLS;
 /// Package version from `Cargo.toml`.
 pub const PKG_VERSION: &str = env!("CARGO_PKG_VERSION");
 
-const RAW_GIT_SHA: &str = env!("VERGEN_GIT_SHA");
-const RAW_GIT_DIRTY: &str = env!("VERGEN_GIT_DIRTY");
+const RAW_GIT_SHA: Option<&str> = option_env!("VERGEN_GIT_SHA");
+const RAW_GIT_DIRTY: Option<&str> = option_env!("VERGEN_GIT_DIRTY");
 
-const CLEAN_GIT_SHA: &str = if matches!(RAW_GIT_SHA.as_bytes(), b"VERGEN_IDEMPOTENT_OUTPUT") {
-    "unknown"
-} else {
-    RAW_GIT_SHA
+const CLEAN_GIT_SHA: &str = match RAW_GIT_SHA {
+    Some(sha)
+        if !matches!(
+            sha.as_bytes(),
+            b"VERGEN_IDEMPOTENT_OUTPUT" | b"VERGEN_UNAVAILABLE" | b""
+        ) =>
+    {
+        sha
+    }
+    _ => "unknown",
 };
 
 /// Whether the working tree had uncommitted modifications at compile time.
-pub const GIT_DIRTY: bool = matches!(RAW_GIT_DIRTY.as_bytes(), b"true");
+pub const GIT_DIRTY: bool = match RAW_GIT_DIRTY {
+    Some(dirty) => matches!(dirty.as_bytes(), b"true"),
+    None => false,
+};
 
 /// Git commit SHA captured at compile time, suffixed with `-dirty` if uncommitted changes existed.
 pub const GIT_SHA: &str = if GIT_DIRTY {
@@ -46,22 +55,29 @@ pub const RUSTC_VERSION: &str = env!("VERGEN_RUSTC_SEMVER");
 pub const FEATURES: &str = env!("VERGEN_CARGO_FEATURES");
 
 /// Compact, single-line version string (e.g. for `-V`, HTTP `User-Agent`, or a TUI status bar).
-pub const SHORT: &str = concatcp!(
-    PKG_VERSION,
-    " (",
-    GIT_SHA,
-    " ",
-    BUILD_DATE,
-    ") [tls: ",
-    ACTIVE_TLS.as_str(),
-    "]"
-);
+pub const SHORT: &str = if matches!(CLEAN_GIT_SHA.as_bytes(), b"unknown") {
+    concatcp!(
+        PKG_VERSION,
+        " (",
+        BUILD_DATE,
+        ") [tls: ",
+        ACTIVE_TLS.as_str(),
+        "]"
+    )
+} else {
+    concatcp!(
+        PKG_VERSION,
+        " (",
+        GIT_SHA,
+        " ",
+        BUILD_DATE,
+        ") [tls: ",
+        ACTIVE_TLS.as_str(),
+        "]"
+    )
+};
 
-/// Detailed, multi-line version breakdown (e.g. for `--version` or an About modal).
-pub const LONG: &str = concatcp!(
-    PKG_VERSION,
-    "\ncommit:   ",
-    GIT_SHA,
+const LONG_TAIL: &str = concatcp!(
     "\nbuilt:    ",
     BUILD_DATE,
     " (",
@@ -76,3 +92,10 @@ pub const LONG: &str = concatcp!(
     "\nfeatures: ",
     FEATURES,
 );
+
+/// Detailed, multi-line version breakdown (e.g. for `--version` or an About modal).
+pub const LONG: &str = if matches!(CLEAN_GIT_SHA.as_bytes(), b"unknown") {
+    concatcp!(PKG_VERSION, LONG_TAIL)
+} else {
+    concatcp!(PKG_VERSION, "\ncommit:   ", GIT_SHA, LONG_TAIL)
+};

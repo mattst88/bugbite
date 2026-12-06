@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.0.17
+
+### Fixed
+
+- Support building releases from non-git sources.
+
 ## 0.0.16
 
 ### Added
