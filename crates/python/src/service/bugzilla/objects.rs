@@ -18,6 +18,11 @@ impl Bug {
     }
 
     #[getter]
+    fn alias(&self) -> FrozenSet<&IndexSet<String>> {
+        FrozenSet(&self.0.alias)
+    }
+
+    #[getter]
     fn assigned_to(&self) -> Option<&str> {
         self.0.assigned_to.as_deref()
     }
