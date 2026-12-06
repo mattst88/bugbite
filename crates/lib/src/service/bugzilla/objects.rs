@@ -60,11 +60,11 @@ pub struct Attachment {
     pub is_patch: bool,
 
     /// Creation time of the attachment.
-    #[serde(rename = "creation_time")]
+    #[serde(alias = "creation_time")]
     pub created: Timestamp,
 
     /// Last update time of the attachment.
-    #[serde(rename = "last_change_time")]
+    #[serde(alias = "last_change_time")]
     pub updated: Timestamp,
 
     /// Flags of the attachment.
@@ -141,7 +141,7 @@ pub struct Comment {
 
     pub text: String,
     pub creator: String,
-    #[serde(rename = "creation_time")]
+    #[serde(alias = "creation_time")]
     pub created: Timestamp,
     pub is_private: bool,
     #[serde(default)]
@@ -246,9 +246,9 @@ pub struct BugFlag {
     #[serde(flatten)]
     pub flag: Flag,
     pub setter: String,
-    #[serde(rename = "creation_date")]
+    #[serde(alias = "creation_date")]
     pub created: Timestamp,
-    #[serde(rename = "modification_date")]
+    #[serde(alias = "modification_date")]
     pub updated: Timestamp,
 }
 
@@ -298,9 +298,9 @@ pub struct Bug {
     pub qa_contact: Option<String>,
     #[serde(deserialize_with = "non_empty_str")]
     pub creator: Option<String>,
-    #[serde(rename = "creation_time")]
+    #[serde(alias = "creation_time")]
     pub created: Option<Timestamp>,
-    #[serde(rename = "last_change_time")]
+    #[serde(alias = "last_change_time")]
     pub updated: Option<Timestamp>,
     pub deadline: Option<Date>,
     #[serde(deserialize_with = "non_empty_str")]
@@ -321,7 +321,7 @@ pub struct Bug {
     pub platform: Option<String>,
     #[serde(deserialize_with = "unset_value_str")]
     pub op_sys: Option<String>,
-    #[serde(rename = "target_milestone", deserialize_with = "unset_value_str")]
+    #[serde(alias = "target_milestone", deserialize_with = "unset_value_str")]
     pub target: Option<String>,
     #[serde(deserialize_with = "unset_value_str")]
     pub priority: Option<String>,
@@ -342,7 +342,7 @@ pub struct Bug {
     #[serde_as(deserialize_as = "DefaultOnNull")]
     #[serde(skip_serializing_if = "IndexSet::is_empty")]
     pub depends_on: IndexSet<u64>,
-    #[serde(rename = "dupe_of")]
+    #[serde(alias = "dupe_of")]
     pub duplicate_of: Option<u64>,
     #[serde_as(deserialize_as = "DefaultOnNull")]
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -482,11 +482,11 @@ pub enum BugzillaFieldKind {
 #[derive(Deserialize, Serialize, Debug, Clone)]
 pub struct BugzillaFieldName {
     /// Unique ID used internally by bugzilla.
-    #[serde(rename = "name")]
+    #[serde(alias = "name")]
     pub(crate) id: String,
 
     /// Name shown in the user interface.
-    #[serde(rename = "display_name")]
+    #[serde(alias = "display_name")]
     display: String,
 }
 
@@ -528,7 +528,7 @@ impl fmt::Display for BugzillaFieldName {
 pub struct BugzillaField {
     id: u64,
     #[serde_as(deserialize_as = "DefaultOnError")]
-    #[serde(default, rename = "type")]
+    #[serde(default, alias = "type")]
     pub kind: BugzillaFieldKind,
     is_custom: bool,
     #[serde(flatten)]
