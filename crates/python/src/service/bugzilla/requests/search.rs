@@ -1,5 +1,4 @@
 use std::pin::Pin;
-use std::str::FromStr;
 use std::sync::Arc;
 
 use bugbite::service::bugzilla::search;
@@ -7,81 +6,16 @@ use bugbite::traits::{Merge, RequestTemplate};
 use bugbite_python_macros::sync_methods;
 use futures_util::{Stream, StreamExt};
 use indexmap::IndexMap;
-use pyo3::exceptions::{PyStopAsyncIteration, PyStopIteration, PyTypeError, PyValueError};
+use pyo3::exceptions::{PyStopAsyncIteration, PyStopIteration};
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
 use pyo3_async_runtimes::tokio::future_into_py;
 use tokio::sync::Mutex;
 
-use crate::args::{OneOrMany, Strings};
+use crate::args::{ExistsOrValues, OneOrMany, Strings};
 use crate::kwargs::Kwargs;
 use crate::service::bugzilla::{Bug, Bugzilla, BugzillaSync};
-
-/// Wrapper for `search::RangeOrValue` that extracts single values or range strings.
-struct RangeOrValue<T: Eq>(search::RangeOrValue<T>);
-
-impl<'a, 'py, T> FromPyObject<'a, 'py> for RangeOrValue<T>
-where
-    T: Eq,
-    for<'b> T: FromPyObject<'b, 'py>,
-    search::RangeOrValue<T>: FromStr,
-    <search::RangeOrValue<T> as FromStr>::Err: std::fmt::Display,
-{
-    type Error = PyErr;
-
-    fn extract(ob: Borrowed<'a, 'py, PyAny>) -> Result<Self, Self::Error> {
-        if let Ok(val) = ob.extract::<T>() {
-            Ok(Self(search::RangeOrValue::Value(val)))
-        } else if let Ok(s) = ob.extract::<String>() {
-            let parsed = s
-                .parse()
-                .map_err(|e| PyValueError::new_err(format!("{e}")))?;
-            Ok(Self(parsed))
-        } else {
-            Err(PyTypeError::new_err("expected an integer or range string"))
-        }
-    }
-}
-
-impl<T: Eq> From<RangeOrValue<T>> for search::RangeOrValue<T> {
-    fn from(val: RangeOrValue<T>) -> Self {
-        val.0
-    }
-}
-
-/// Wrapper for `search::ExistsOrValues` that maps Python `None` to unset field matching
-/// and extracts single values or sequences into `Values`.
-struct ExistsOrValues<T>(search::ExistsOrValues<T>);
-
-impl<'a, 'py, T> FromPyObject<'a, 'py> for ExistsOrValues<T>
-where
-    for<'b> T: FromPyObject<'b, 'py>,
-{
-    type Error = PyErr;
-
-    fn extract(ob: Borrowed<'a, 'py, PyAny>) -> Result<Self, Self::Error> {
-        if ob.is_none() {
-            Ok(Self(search::ExistsOrValues::Exists(false)))
-        } else {
-            let values: OneOrMany<T> = ob.extract()?;
-            Ok(Self(search::ExistsOrValues::Values(values.into())))
-        }
-    }
-}
-
-impl<T, U> From<ExistsOrValues<T>> for search::ExistsOrValues<U>
-where
-    U: From<T>,
-{
-    fn from(val: ExistsOrValues<T>) -> Self {
-        match val.0 {
-            search::ExistsOrValues::Exists(exists) => search::ExistsOrValues::Exists(exists),
-            search::ExistsOrValues::Values(values) => {
-                search::ExistsOrValues::Values(values.into_iter().map(Into::into).collect())
-            }
-        }
-    }
-}
+use crate::types::RangeOrValue;
 
 /// Python wrapper for `search::Match` (also accepts plain strings via `FromPyObject`).
 struct Match(search::Match);
@@ -143,7 +77,7 @@ impl Merge<Params> for search::Parameters {
     }
 }
 
-type BugStream =
+type ItemStream =
     Pin<Box<dyn Stream<Item = bugbite::Result<bugbite::service::bugzilla::Bug>> + Send>>;
 
 /// Streaming iterator yielding matching bugs from a Bugzilla search query.
@@ -151,7 +85,7 @@ type BugStream =
 /// Supports both asynchronous (`async for`) and synchronous (`for`) iteration.
 #[pyclass(module = "bugbite.bugzilla", frozen)]
 pub(crate) struct SearchIter {
-    stream: Arc<Mutex<BugStream>>,
+    stream: Arc<Mutex<ItemStream>>,
 }
 
 #[pymethods]
