@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.0.16
+
+### Added
+
+- bugzilla: Initial comment tagging support.
+- bugzilla: Support -f/--force for `attachment get` to overwrite existing files.
+- bugzilla: Support short option -i for --id in search commands.
+- Output extended build metadata for -V/--version.
+
+### Changed
+
+- Inject the default service variant as a subcommand if it's missing that uses the default
+  connection when configured. For example, the command `bite s -c 1d` will now search for
+  open bugs created in the last day when the default connection is a Bugzilla service
+  since it translates the command to `bite bugzilla search -c 1d` internally.
+- Drop authentication options support. All -k/--key, -u/--user, and -p/--password options
+  should be replaced by environment variables or config files. See the man page for
+  more information.
+- Bump the minimum supported rust version to 1.98.
+
 ## 0.0.15
 
 ### Added

@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.0.16
+
+### Added
+
+- Export Config::default_service() for default connection if it exists.
+- Support loading config settings from the environment.
+- Support setting a default service variant.
+- bugzilla: Initial comment tagging support.
+
+### Changed
+
+- Bump the minimum supported rust version to 1.98.
+- bugzilla: Only accept `cf_*` prefixed fields for custom fields.
+
+### Fixed
+
+- bugzilla: Error out for empty attachments on creation.
+
 ## 0.0.15
 
 ### Added
