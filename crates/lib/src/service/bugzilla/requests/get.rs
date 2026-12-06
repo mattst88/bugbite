@@ -60,9 +60,7 @@ impl Request {
     /// Enable or disable fetching attachments.
     pub fn attachments(mut self, fetch: bool) -> Self {
         if fetch {
-            let mut req = self.service.attachment_get_item(&self.ids);
-            req.data(false);
-            self.attachments = Some(req);
+            self.attachments = Some(self.service.attachment_get_item(&self.ids).data(false));
         }
         self
     }

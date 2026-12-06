@@ -94,7 +94,7 @@ impl Command {
         // command line parameters override template
         request.params.merge(self.params.into());
         // unset tags on untag request
-        request.untag(untag);
+        request = request.untag(untag);
 
         // write attributes to template
         if let Some(value) = &self.template.to {

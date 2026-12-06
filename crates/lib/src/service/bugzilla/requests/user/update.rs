@@ -67,7 +67,7 @@ impl Request {
         Ok(url)
     }
 
-    pub fn name<S: std::fmt::Display>(&mut self, value: S) -> &mut Self {
+    pub fn name<S: std::fmt::Display>(mut self, value: S) -> Self {
         self.params.name = Some(value.to_string());
         self
     }

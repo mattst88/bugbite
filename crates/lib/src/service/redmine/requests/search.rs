@@ -196,7 +196,7 @@ impl Request {
         Ok(url)
     }
 
-    pub fn id<T>(&mut self, value: T) -> &mut Self
+    pub fn id<T>(mut self, value: T) -> Self
     where
         T: Into<RangeOrValue<u64>>,
     {
@@ -204,22 +204,22 @@ impl Request {
         self
     }
 
-    pub fn created(&mut self, value: RangeOrValue<TimeSpanOrPoint>) -> &mut Self {
+    pub fn created(mut self, value: RangeOrValue<TimeSpanOrPoint>) -> Self {
         self.params.created = Some(value);
         self
     }
 
-    pub fn updated(&mut self, value: RangeOrValue<TimeSpanOrPoint>) -> &mut Self {
+    pub fn updated(mut self, value: RangeOrValue<TimeSpanOrPoint>) -> Self {
         self.params.updated = Some(value);
         self
     }
 
-    pub fn closed(&mut self, value: RangeOrValue<TimeSpanOrPoint>) -> &mut Self {
+    pub fn closed(mut self, value: RangeOrValue<TimeSpanOrPoint>) -> Self {
         self.params.closed = Some(value);
         self
     }
 
-    pub fn order<I>(&mut self, values: I) -> &mut Self
+    pub fn order<I>(mut self, values: I) -> Self
     where
         I: IntoIterator<Item = Order<OrderField>>,
     {
@@ -227,7 +227,7 @@ impl Request {
         self
     }
 
-    pub fn status<S>(&mut self, value: S) -> &mut Self
+    pub fn status<S>(mut self, value: S) -> Self
     where
         S: Into<String>,
     {
@@ -235,7 +235,7 @@ impl Request {
         self
     }
 
-    pub fn subject<I>(&mut self, values: I) -> &mut Self
+    pub fn subject<I>(mut self, values: I) -> Self
     where
         I: IntoIterator,
         I::Item: Into<String>,

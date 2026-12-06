@@ -325,7 +325,7 @@ mod tests {
         let path = dir.path().join("dir/template");
 
         let time = "1d".parse().unwrap();
-        request1.created(time);
+        request1 = request1.created(time);
 
         // save to specific path
         request1.save_template(path.as_str()).unwrap();
@@ -353,8 +353,7 @@ mod tests {
             .build()
             .unwrap();
         let time = "2d".parse().unwrap();
-        let mut request1 = service.search();
-        request1.created(time);
+        let request1 = service.search().created(time);
         let mut request2 = service.search();
 
         // depends on linux specific config dir handling

@@ -566,7 +566,7 @@ impl Request {
         Ok(url)
     }
 
-    pub fn alias<T>(&mut self, value: T) -> &mut Self
+    pub fn alias<T>(mut self, value: T) -> Self
     where
         T: Into<ExistsOrValues<Match>>,
     {
@@ -574,7 +574,7 @@ impl Request {
         self
     }
 
-    pub fn attachments<T>(&mut self, value: T) -> &mut Self
+    pub fn attachments<T>(mut self, value: T) -> Self
     where
         T: Into<ExistsOrValues<Match>>,
     {
@@ -582,7 +582,7 @@ impl Request {
         self
     }
 
-    pub fn flags<T>(&mut self, value: T) -> &mut Self
+    pub fn flags<T>(mut self, value: T) -> Self
     where
         T: Into<ExistsOrValues<Match>>,
     {
@@ -590,7 +590,7 @@ impl Request {
         self
     }
 
-    pub fn groups<T>(&mut self, value: T) -> &mut Self
+    pub fn groups<T>(mut self, value: T) -> Self
     where
         T: Into<ExistsOrValues<Match>>,
     {
@@ -601,7 +601,7 @@ impl Request {
         self
     }
 
-    pub fn keywords<T>(&mut self, value: T) -> &mut Self
+    pub fn keywords<T>(mut self, value: T) -> Self
     where
         T: Into<ExistsOrValues<Match>>,
     {
@@ -612,7 +612,7 @@ impl Request {
         self
     }
 
-    pub fn see_also<T>(&mut self, value: T) -> &mut Self
+    pub fn see_also<T>(mut self, value: T) -> Self
     where
         T: Into<ExistsOrValues<Match>>,
     {
@@ -623,7 +623,7 @@ impl Request {
         self
     }
 
-    pub fn tags<T>(&mut self, value: T) -> &mut Self
+    pub fn tags<T>(mut self, value: T) -> Self
     where
         T: Into<ExistsOrValues<Match>>,
     {
@@ -631,7 +631,7 @@ impl Request {
         self
     }
 
-    pub fn whiteboard<T>(&mut self, value: T) -> &mut Self
+    pub fn whiteboard<T>(mut self, value: T) -> Self
     where
         T: Into<ExistsOrValues<Match>>,
     {
@@ -642,7 +642,7 @@ impl Request {
         self
     }
 
-    pub fn url<T>(&mut self, value: T) -> &mut Self
+    pub fn url<T>(mut self, value: T) -> Self
     where
         T: Into<ExistsOrValues<Match>>,
     {
@@ -650,7 +650,7 @@ impl Request {
         self
     }
 
-    pub fn changed<I>(&mut self, values: I) -> &mut Self
+    pub fn changed<I>(mut self, values: I) -> Self
     where
         I: IntoIterator,
         I::Item: fmt::Display,
@@ -664,7 +664,7 @@ impl Request {
         self
     }
 
-    pub fn changed_at<I, S>(&mut self, values: I) -> &mut Self
+    pub fn changed_at<I, S>(mut self, values: I) -> Self
     where
         I: IntoIterator<Item = (S, RangeOrValue<TimeSpanOrPoint>)>,
         S: fmt::Display,
@@ -681,7 +681,7 @@ impl Request {
         self
     }
 
-    pub fn changed_by<F, I>(&mut self, field: F, users: I) -> &mut Self
+    pub fn changed_by<F, I>(mut self, field: F, users: I) -> Self
     where
         F: fmt::Display,
         I: IntoIterator,
@@ -698,7 +698,7 @@ impl Request {
         self
     }
 
-    pub fn changed_from<F, S>(&mut self, field: F, value: S) -> &mut Self
+    pub fn changed_from<F, S>(mut self, field: F, value: S) -> Self
     where
         F: fmt::Display,
         S: fmt::Display,
@@ -713,7 +713,7 @@ impl Request {
         self
     }
 
-    pub fn changed_to<F, S>(&mut self, field: F, value: S) -> &mut Self
+    pub fn changed_to<F, S>(mut self, field: F, value: S) -> Self
     where
         F: fmt::Display,
         S: fmt::Display,
@@ -728,7 +728,7 @@ impl Request {
         self
     }
 
-    pub fn assignee<I>(&mut self, values: I) -> &mut Self
+    pub fn assignee<I>(mut self, values: I) -> Self
     where
         I: IntoIterator,
         I::Item: Into<Match>,
@@ -740,7 +740,7 @@ impl Request {
         self
     }
 
-    pub fn commenter<I>(&mut self, values: I) -> &mut Self
+    pub fn commenter<I>(mut self, values: I) -> Self
     where
         I: IntoIterator,
         I::Item: Into<Match>,
@@ -752,7 +752,7 @@ impl Request {
         self
     }
 
-    pub fn cc<T>(&mut self, value: T) -> &mut Self
+    pub fn cc<T>(mut self, value: T) -> Self
     where
         T: Into<ExistsOrValues<Match>>,
     {
@@ -760,7 +760,7 @@ impl Request {
         self
     }
 
-    pub fn flagger<I>(&mut self, values: I) -> &mut Self
+    pub fn flagger<I>(mut self, values: I) -> Self
     where
         I: IntoIterator,
         I::Item: Into<Match>,
@@ -772,7 +772,7 @@ impl Request {
         self
     }
 
-    pub fn qa<T>(&mut self, value: T) -> &mut Self
+    pub fn qa<T>(mut self, value: T) -> Self
     where
         T: Into<ExistsOrValues<Match>>,
     {
@@ -780,7 +780,7 @@ impl Request {
         self
     }
 
-    pub fn reporter<I>(&mut self, values: I) -> &mut Self
+    pub fn reporter<I>(mut self, values: I) -> Self
     where
         I: IntoIterator,
         I::Item: Into<Match>,
@@ -792,7 +792,7 @@ impl Request {
         self
     }
 
-    pub fn order<I>(&mut self, values: I) -> &mut Self
+    pub fn order<I>(mut self, values: I) -> Self
     where
         I: IntoIterator<Item = Order<OrderField>>,
     {
@@ -800,7 +800,7 @@ impl Request {
         self
     }
 
-    pub fn fields<I>(&mut self, values: I) -> &mut Self
+    pub fn fields<I>(mut self, values: I) -> Self
     where
         I: IntoIterator,
         I::Item: Into<FilterField>,
@@ -809,7 +809,7 @@ impl Request {
         self
     }
 
-    pub fn status<I>(&mut self, values: I) -> &mut Self
+    pub fn status<I>(mut self, values: I) -> Self
     where
         I: IntoIterator,
         I::Item: Into<String>,
@@ -818,7 +818,7 @@ impl Request {
         self
     }
 
-    pub fn summary<I>(&mut self, values: I) -> &mut Self
+    pub fn summary<I>(mut self, values: I) -> Self
     where
         I: IntoIterator,
         I::Item: Into<Match>,
@@ -827,7 +827,7 @@ impl Request {
         self
     }
 
-    pub fn blocks<T>(&mut self, value: T) -> &mut Self
+    pub fn blocks<T>(mut self, value: T) -> Self
     where
         T: Into<ExistsOrValues<RangeOrValue<i64>>>,
     {
@@ -838,7 +838,7 @@ impl Request {
         self
     }
 
-    pub fn depends<T>(&mut self, value: T) -> &mut Self
+    pub fn depends<T>(mut self, value: T) -> Self
     where
         T: Into<ExistsOrValues<RangeOrValue<i64>>>,
     {
@@ -849,7 +849,7 @@ impl Request {
         self
     }
 
-    pub fn ids<T>(&mut self, value: T) -> &mut Self
+    pub fn ids<T>(mut self, value: T) -> Self
     where
         T: Into<ExistsOrValues<RangeOrValue<i64>>>,
     {
@@ -857,7 +857,7 @@ impl Request {
         self
     }
 
-    pub fn priority<I>(&mut self, values: I) -> &mut Self
+    pub fn priority<I>(mut self, values: I) -> Self
     where
         I: IntoIterator,
         I::Item: Into<Match>,
@@ -869,7 +869,7 @@ impl Request {
         self
     }
 
-    pub fn severity<I>(&mut self, values: I) -> &mut Self
+    pub fn severity<I>(mut self, values: I) -> Self
     where
         I: IntoIterator,
         I::Item: Into<Match>,
@@ -881,32 +881,32 @@ impl Request {
         self
     }
 
-    pub fn created(&mut self, value: RangeOrValue<TimeSpanOrPoint>) -> &mut Self {
+    pub fn created(mut self, value: RangeOrValue<TimeSpanOrPoint>) -> Self {
         self.params.created = Some(value);
         self
     }
 
-    pub fn updated(&mut self, value: RangeOrValue<TimeSpanOrPoint>) -> &mut Self {
+    pub fn updated(mut self, value: RangeOrValue<TimeSpanOrPoint>) -> Self {
         self.params.updated = Some(value);
         self
     }
 
-    pub fn closed(&mut self, value: RangeOrValue<TimeSpanOrPoint>) -> &mut Self {
+    pub fn closed(mut self, value: RangeOrValue<TimeSpanOrPoint>) -> Self {
         self.params.closed = Some(value);
         self
     }
 
-    pub fn limit(&mut self, value: usize) -> &mut Self {
+    pub fn limit(mut self, value: usize) -> Self {
         self.params.limit = Some(value);
         self
     }
 
-    pub fn offset(&mut self, value: usize) -> &mut Self {
+    pub fn offset(mut self, value: usize) -> Self {
         self.params.offset = Some(value);
         self
     }
 
-    pub fn quicksearch<S: Into<String>>(&mut self, value: S) -> &mut Self {
+    pub fn quicksearch<S: Into<String>>(mut self, value: S) -> Self {
         self.params.quicksearch = Some(value.into());
         self
     }

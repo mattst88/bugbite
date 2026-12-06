@@ -58,7 +58,7 @@ impl Request {
     }
 
     /// Include attachment data.
-    pub fn data(&mut self, fetch: bool) -> &mut Self {
+    pub fn data(mut self, fetch: bool) -> Self {
         self.data = fetch;
         self
     }

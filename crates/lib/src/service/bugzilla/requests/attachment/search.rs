@@ -145,9 +145,11 @@ impl RequestSend for Request {
 
     async fn send(&self) -> crate::Result<Self::Output> {
         // search for bugs with matching attachments
-        let mut request = self.service.search();
-        request.status(["@all"]);
-        request.fields([BugField::Id]);
+        let mut request = self
+            .service
+            .search()
+            .status(["@all"])
+            .fields([BugField::Id]);
         request.params.merge(self.params.clone());
         let bugs = request.send().await?;
         let ids: Vec<_> = bugs.into_iter().map(|b| b.id).collect();
@@ -156,9 +158,11 @@ impl RequestSend for Request {
 
         // request the attachments from the bugs
         if !ids.is_empty() {
-            let mut request = self.service.attachment_get_item(ids);
-            request.data(false);
-            request.obsolete(self.params.obsolete.unwrap_or_default());
+            let request = self
+                .service
+                .attachment_get_item(ids)
+                .data(false)
+                .obsolete(self.params.obsolete.unwrap_or_default());
             let data = request.send().await?;
             attachments.extend(
                 data.into_iter()

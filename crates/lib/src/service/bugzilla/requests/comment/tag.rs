@@ -69,17 +69,17 @@ impl Request {
         Ok(params)
     }
 
-    pub fn attachment(&mut self, value: bool) -> &mut Self {
+    pub fn attachment(mut self, value: bool) -> Self {
         self.params.attachment = Some(value);
         self
     }
 
-    pub fn created_after(&mut self, interval: TimeSpanOrPoint) -> &mut Self {
+    pub fn created_after(mut self, interval: TimeSpanOrPoint) -> Self {
         self.params.created_after = Some(interval);
         self
     }
 
-    pub fn creator<S>(&mut self, value: S) -> &mut Self
+    pub fn creator<S>(mut self, value: S) -> Self
     where
         S: Into<String>,
     {
@@ -87,7 +87,7 @@ impl Request {
         self
     }
 
-    pub fn tags<I>(&mut self, values: I) -> &mut Self
+    pub fn tags<I>(mut self, values: I) -> Self
     where
         I: IntoIterator<Item = SetChange<String>>,
     {
@@ -95,7 +95,7 @@ impl Request {
         self
     }
 
-    pub fn untag(&mut self, value: bool) -> &mut Self {
+    pub fn untag(mut self, value: bool) -> Self {
         if value {
             self.params.tags = Some(Default::default());
         }

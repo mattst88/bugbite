@@ -53,12 +53,12 @@ impl Request {
         Ok(url)
     }
 
-    pub fn created_after(&mut self, interval: TimeSpanOrPoint) -> &mut Self {
+    pub fn created_after(mut self, interval: TimeSpanOrPoint) -> Self {
         self.params.created_after = Some(interval);
         self
     }
 
-    pub fn creator<S>(&mut self, value: S) -> &mut Self
+    pub fn creator<S>(mut self, value: S) -> Self
     where
         S: Into<String>,
     {

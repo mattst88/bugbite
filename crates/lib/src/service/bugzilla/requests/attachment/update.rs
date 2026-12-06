@@ -74,7 +74,7 @@ impl Request {
     }
 
     /// Update the attachment comment.
-    pub fn comment<S>(&mut self, value: S) -> &mut Self
+    pub fn comment<S>(mut self, value: S) -> Self
     where
         S: fmt::Display,
     {
@@ -83,7 +83,7 @@ impl Request {
     }
 
     /// Update the attachment description.
-    pub fn description<S>(&mut self, value: S) -> &mut Self
+    pub fn description<S>(mut self, value: S) -> Self
     where
         S: fmt::Display,
     {
@@ -92,7 +92,7 @@ impl Request {
     }
 
     /// Update the attachment MIME type.
-    pub fn mime_type<S>(&mut self, value: S) -> &mut Self
+    pub fn mime_type<S>(mut self, value: S) -> Self
     where
         S: fmt::Display,
     {
@@ -101,7 +101,7 @@ impl Request {
     }
 
     /// Update the attachment file name.
-    pub fn name<S>(&mut self, value: S) -> &mut Self
+    pub fn name<S>(mut self, value: S) -> Self
     where
         S: fmt::Display,
     {
@@ -110,19 +110,19 @@ impl Request {
     }
 
     /// Update the attachment obsolete status.
-    pub fn obsolete(&mut self, value: bool) -> &mut Self {
+    pub fn obsolete(mut self, value: bool) -> Self {
         self.params.obsolete = Some(value);
         self
     }
 
     /// Update the attachment patch status.
-    pub fn patch(&mut self, value: bool) -> &mut Self {
+    pub fn patch(mut self, value: bool) -> Self {
         self.params.patch = Some(value);
         self
     }
 
     /// Update the attachment private status.
-    pub fn private(&mut self, value: bool) -> &mut Self {
+    pub fn private(mut self, value: bool) -> Self {
         self.params.private = Some(value);
         self
     }

@@ -63,13 +63,13 @@ impl Request {
     }
 
     /// Include attachment data.
-    pub fn data(&mut self, status: bool) -> &mut Self {
+    pub fn data(mut self, status: bool) -> Self {
         self.data = status;
         self
     }
 
     /// Filter obsolete attachments.
-    pub fn obsolete(&mut self, status: bool) -> &mut Self {
+    pub fn obsolete(mut self, status: bool) -> Self {
         self.obsolete = status;
         self
     }
