@@ -362,8 +362,20 @@ pub struct Bug {
     #[serde(skip)]
     pub history: Vec<Event>,
 
-    #[serde(flatten)]
+    #[serde(flatten, deserialize_with = "deserialize_custom_fields")]
     pub custom_fields: IndexMap<String, serde_json::Value>,
+}
+
+/// Deserialize flattened Bugzilla custom fields, retaining only keys prefixed with `cf_`.
+fn deserialize_custom_fields<'de, D>(
+    deserializer: D,
+) -> Result<IndexMap<String, serde_json::Value>, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    let mut map = IndexMap::<String, serde_json::Value>::deserialize(deserializer)?;
+    map.retain(|k, _| k.starts_with("cf_"));
+    Ok(map)
 }
 
 impl Bug {
