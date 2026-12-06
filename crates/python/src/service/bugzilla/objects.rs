@@ -1,4 +1,5 @@
 use bugbite::service::bugzilla;
+use bugbite_python_macros::DictSerde;
 use derive_more::Display;
 use indexmap::IndexSet;
 use pyo3::prelude::*;
@@ -6,7 +7,7 @@ use pyo3::prelude::*;
 use crate::types::{FrozenSet, Timestamp};
 
 #[pyclass(module = "bugbite.bugzilla", frozen, eq, str)]
-#[derive(Debug, PartialEq, Eq, Display)]
+#[derive(Debug, PartialEq, Eq, Display, DictSerde)]
 pub(crate) struct Bug(bugzilla::Bug);
 
 #[pymethods]

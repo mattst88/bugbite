@@ -1,11 +1,12 @@
 use bugbite::service::redmine;
+use bugbite_python_macros::DictSerde;
 use derive_more::Display;
 use pyo3::prelude::*;
 
 use crate::types::Timestamp;
 
 #[pyclass(module = "bugbite.redmine", frozen, eq, str)]
-#[derive(Debug, PartialEq, Eq, Display)]
+#[derive(Debug, PartialEq, Eq, Display, DictSerde)]
 pub(crate) struct Issue(redmine::Issue);
 
 #[pymethods]

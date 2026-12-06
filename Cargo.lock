@@ -407,6 +407,7 @@ dependencies = [
  "jiff 1.1.0",
  "pyo3",
  "pyo3-async-runtimes",
+ "pythonize",
  "tokio",
 ]
 
@@ -2800,6 +2801,16 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 3.0.10",
+]
+
+[[package]]
+name = "pythonize"
+version = "0.30.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "81dc750465ccfd42f746835ba6d9001f9fb780249d7e6acdb4f76244000045b2"
+dependencies = [
+ "pyo3",
+ "serde",
 ]
 
 [[package]]
