@@ -18,7 +18,8 @@ use winnow::prelude::*;
 use winnow::token::take_while;
 
 use crate::Error;
-use crate::args::ExistsOrValues;
+pub use crate::args::ExistsOrValues;
+pub use crate::objects::RangeOrValue;
 use crate::objects::{Range, RangeOp};
 use crate::query::{Order, Query};
 use crate::service::bugzilla::objects::Bug;
@@ -27,8 +28,6 @@ use crate::time::TimeSpanOrPoint;
 use crate::traits::{
     Api, InjectAuth, Merge, Parse, ParseResponse, RequestPagedStream, RequestTemplate,
 };
-
-pub use crate::objects::RangeOrValue;
 
 #[derive(Serialize, Debug, Clone, PartialEq)]
 pub struct Request {

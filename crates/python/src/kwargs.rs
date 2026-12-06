@@ -35,6 +35,35 @@ impl<'py> Kwargs<'py> {
         }
     }
 
+    /// Extract all remaining keyword arguments whose names start with `prefix`.
+    pub(crate) fn take_prefixed<T>(&mut self, prefix: &str) -> PyResult<Option<IndexMap<String, T>>>
+    where
+        T: for<'a> FromPyObject<'a, 'py>,
+    {
+        let keys: Vec<String> = match &self.remaining {
+            Some(dict) => dict
+                .keys()
+                .iter()
+                .filter_map(|k| k.extract::<String>().ok())
+                .filter(|k| k.starts_with(prefix))
+                .collect(),
+            None => return Ok(None),
+        };
+
+        if keys.is_empty() {
+            return Ok(None);
+        }
+
+        let mut matched = IndexMap::with_capacity(keys.len());
+        for key in keys {
+            if let Some(val) = self.take::<T>(&key)? {
+                matched.insert(key, val);
+            }
+        }
+
+        Ok(Some(matched))
+    }
+
     /// Consumes the helper and returns any unconsumed entries as a `PyDict`,
     /// or `None` if all keys were extracted.
     pub(crate) fn into_remaining(self) -> Option<Bound<'py, PyDict>> {
@@ -54,8 +83,7 @@ impl<'py> Kwargs<'py> {
 
     /// Consumes the helper and raises a Python `TypeError` if any unconsumed
     /// keyword arguments remain.
-    #[allow(dead_code)]
-    pub(crate) fn finish_strict(self) -> PyResult<()> {
+    pub(crate) fn ensure_empty(self) -> PyResult<()> {
         if let Some(dict) = self.into_remaining() {
             let keys: Vec<String> = dict.keys().extract()?;
             return Err(PyTypeError::new_err(format!(

@@ -1,7 +1,9 @@
 """Fixtures for generic clients and mock servers."""
 
 import os
+import random
 import re
+import string
 from pathlib import Path
 
 import pytest
@@ -37,6 +39,16 @@ def pytest_collection_modifyitems(config, items):
                     pytest.mark.skip(reason=f"need -m {name} option to run")
                 )
                 break
+
+
+@pytest.fixture
+def random_string():
+    """Return a factory function ``random_string(length=...)`` for generating unique test strings."""
+
+    def _generate(length=10, chars=string.ascii_letters + string.digits):
+        return "".join(random.choices(chars, k=length))
+
+    return _generate
 
 
 @pytest.fixture(scope="session")
