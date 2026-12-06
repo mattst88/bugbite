@@ -1,3 +1,5 @@
+use std::borrow::Cow;
+
 use indexmap::IndexMap;
 use pyo3::exceptions::PyTypeError;
 use pyo3::prelude::*;
@@ -38,30 +40,32 @@ impl<'py> Kwargs<'py> {
     /// Extract all remaining keyword arguments whose names start with `prefix`.
     pub(crate) fn take_prefixed<T>(&mut self, prefix: &str) -> PyResult<Option<IndexMap<String, T>>>
     where
-        T: for<'a> FromPyObject<'a, 'py>,
+        for<'a> T: FromPyObject<'a, 'py>,
     {
-        let keys: Vec<String> = match &self.remaining {
-            Some(dict) => dict
-                .keys()
-                .iter()
-                .filter_map(|k| k.extract::<String>().ok())
-                .filter(|k| k.starts_with(prefix))
-                .collect(),
-            None => return Ok(None),
+        let Some(dict) = self.remaining.take() else {
+            return Ok(None);
         };
 
-        if keys.is_empty() {
-            return Ok(None);
-        }
+        let py = dict.py();
+        let mut matched = None;
+        let mut leftover = None;
 
-        let mut matched = IndexMap::with_capacity(keys.len());
-        for key in keys {
-            if let Some(val) = self.take::<T>(&key)? {
-                matched.insert(key, val);
+        for (k, v) in dict.iter() {
+            if let Ok(key) = k.extract::<Cow<'_, str>>()
+                && key.starts_with(prefix)
+            {
+                matched
+                    .get_or_insert_with(IndexMap::new)
+                    .insert(key.into_owned(), v.extract::<T>().map_err(Into::into)?);
+            } else {
+                leftover
+                    .get_or_insert_with(|| PyDict::new(py))
+                    .set_item(k, v)?;
             }
         }
 
-        Ok(Some(matched))
+        self.remaining = leftover;
+        Ok(matched)
     }
 
     /// Consumes the helper and returns any unconsumed entries as a `PyDict`,
@@ -70,15 +74,17 @@ impl<'py> Kwargs<'py> {
         self.remaining.filter(|d| !d.is_empty())
     }
 
-    /// Consumes the helper and raises a Python `TypeError` if any unconsumed
-    /// keyword arguments remain.
+    /// Raise a Python `TypeError` if any unconsumed keyword arguments remain.
     pub(crate) fn ensure_empty(self) -> PyResult<()> {
-        if let Some(dict) = self.into_remaining() {
-            let keys: Vec<String> = dict.keys().extract()?;
-            let err = format!("unexpected keyword argument(s): {}", keys.join(", "));
-            return Err(PyTypeError::new_err(err));
-        }
-        Ok(())
+        let Some(dict) = self.into_remaining() else {
+            return Ok(());
+        };
+
+        let keys: Vec<String> = dict.keys().extract()?;
+        Err(PyTypeError::new_err(format!(
+            "unexpected keyword argument(s): {}",
+            keys.join(", ")
+        )))
     }
 }
 
