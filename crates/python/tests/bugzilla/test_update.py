@@ -1,5 +1,6 @@
 """Tests for the Bugzilla client update method."""
 
+import re
 from datetime import datetime
 
 import pytest
@@ -20,6 +21,13 @@ async def test_no_parameters(server, client):
 async def test_authentication_required(server, client):
     with pytest.raises(BugbiteError, match="authentication required"):
         await client.update(1, comment="comment")
+
+
+async def test_unexpected_kwargs(server, client):
+    with pytest.raises(
+        TypeError, match=re.escape("unexpected keyword argument(s): kwargs")
+    ):
+        await client.update(1, kwargs="")
 
 
 async def test_no_changes(server, client_with_auth):

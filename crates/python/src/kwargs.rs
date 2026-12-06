@@ -75,10 +75,8 @@ impl<'py> Kwargs<'py> {
     pub(crate) fn ensure_empty(self) -> PyResult<()> {
         if let Some(dict) = self.into_remaining() {
             let keys: Vec<String> = dict.keys().extract()?;
-            return Err(PyTypeError::new_err(format!(
-                "unexpected keyword argument(s): {}",
-                keys.join(", ")
-            )));
+            let err = format!("unexpected keyword argument(s): {}", keys.join(", "));
+            return Err(PyTypeError::new_err(err));
         }
         Ok(())
     }

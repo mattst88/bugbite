@@ -1,5 +1,7 @@
 """Tests for the Bugzilla client create method."""
 
+import re
+
 import pytest
 from bugbite import BugbiteError
 
@@ -27,6 +29,13 @@ async def test_authentication_required(server, client):
     kwargs = {field: "value" for field in REQUIRED_FIELDS_WITHOUT_DEFAULTS}
     with pytest.raises(BugbiteError, match="authentication required"):
         await client.create(**kwargs)
+
+
+async def test_unexpected_kwargs(server, client):
+    with pytest.raises(
+        TypeError, match=re.escape("unexpected keyword argument(s): kwargs")
+    ):
+        await client.create(kwargs="")
 
 
 async def test_create(server, client_with_auth):
