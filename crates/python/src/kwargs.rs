@@ -70,17 +70,6 @@ impl<'py> Kwargs<'py> {
         self.remaining.filter(|d| !d.is_empty())
     }
 
-    /// Consumes leftover entries and converts keys and values to `(String, String)`.
-    pub(crate) fn into_string_map(self) -> PyResult<Option<IndexMap<String, String>>> {
-        self.into_remaining()
-            .map(|dict| {
-                dict.iter()
-                    .map(|(k, v)| Ok((k.extract::<String>()?, v.str()?.to_string())))
-                    .collect()
-            })
-            .transpose()
-    }
-
     /// Consumes the helper and raises a Python `TypeError` if any unconsumed
     /// keyword arguments remain.
     pub(crate) fn ensure_empty(self) -> PyResult<()> {

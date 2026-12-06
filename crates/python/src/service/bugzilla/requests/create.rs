@@ -41,7 +41,7 @@ impl<'py> TryFrom<Kwargs<'py>> for Params {
     type Error = PyErr;
 
     fn try_from(mut kw: Kwargs<'py>) -> PyResult<Self> {
-        Ok(Self {
+        let params = Self {
             alias: kw.take("alias")?,
             assignee: kw.take("assignee")?,
             blocks: kw.take("blocks")?,
@@ -65,8 +65,12 @@ impl<'py> TryFrom<Kwargs<'py>> for Params {
             url: kw.take("url")?,
             version: kw.take("version")?,
             whiteboard: kw.take("whiteboard")?,
-            custom_fields: kw.into_string_map()?,
-        })
+            custom_fields: kw.take_prefixed("cf_")?,
+        };
+
+        kw.ensure_empty()?;
+
+        Ok(params)
     }
 }
 
