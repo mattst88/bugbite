@@ -1,16 +1,11 @@
-use bugbite::error::python::BugbiteError;
 use bugbite::service::{ServiceKind, bugzilla};
 use bugbite::traits::WebClient;
 use bugbite_python_macros::{sync_client, sync_methods};
 use pyo3::prelude::*;
-use pyo3::types::PyDict;
-
-use crate::traits::ToStr;
 
 mod objects;
 pub(crate) use objects::*;
 pub(crate) mod requests;
-mod search;
 
 /// Asynchronous client for interacting with a Bugzilla instance.
 #[sync_client(BugzillaSync)]
@@ -84,33 +79,6 @@ impl Bugzilla {
 
         let service = builder.from_env()?.build()?;
         Ok(Self(service))
-    }
-
-    #[pyo3(signature = (**kwds))]
-    fn search(&self, kwds: Option<&Bound<'_, PyDict>>) -> PyResult<search::SearchRequest> {
-        let mut req: search::SearchRequest = self.0.search().into();
-
-        if let Some(values) = kwds {
-            for (key, value) in values {
-                match key.to_str()? {
-                    "alias" => req.alias(value)?,
-                    "cc" => req.cc(value)?,
-                    "changed" => req.changed(value.to_str()?)?,
-                    "created" => req.created(value.to_str()?)?,
-                    "updated" => req.updated(value.to_str()?)?,
-                    "closed" => req.closed(value.to_str()?)?,
-                    "status" => req.status(value)?,
-                    "summary" => req.summary(value.to_str()?)?,
-                    kw => {
-                        return Err(BugbiteError::new_err(format!(
-                            "invalid search parameter: {kw}"
-                        )));
-                    }
-                }
-            }
-        }
-
-        Ok(req)
     }
 
     #[getter]
