@@ -1,3 +1,4 @@
+use bugbite::config;
 use pyo3::exceptions::{PyKeyError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::{PyIterator, PyList};
@@ -5,13 +6,13 @@ use pyo3::types::{PyIterator, PyList};
 use crate::service;
 
 #[pyclass(mapping, module = "bugbite.config")]
-pub(super) struct Config(bugbite::config::Config);
+pub(super) struct Config(config::Config);
 
 #[pymethods]
 impl Config {
     #[new]
     fn new() -> PyResult<Self> {
-        let config = bugbite::config::Config::new()?;
+        let config = config::Config::new()?;
         Ok(Self(config))
     }
 

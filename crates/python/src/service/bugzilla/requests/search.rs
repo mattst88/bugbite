@@ -1,7 +1,7 @@
 use std::pin::Pin;
 use std::sync::Arc;
 
-use bugbite::service::bugzilla::search;
+use bugbite::service::bugzilla::{self, search};
 use bugbite::traits::{Merge, RequestTemplate};
 use bugbite_python_macros::sync_methods;
 use futures_util::{Stream, StreamExt};
@@ -77,8 +77,7 @@ impl Merge<Params> for search::Parameters {
     }
 }
 
-type ItemStream =
-    Pin<Box<dyn Stream<Item = bugbite::Result<bugbite::service::bugzilla::Bug>> + Send>>;
+type ItemStream = Pin<Box<dyn Stream<Item = bugbite::Result<bugzilla::Bug>> + Send>>;
 
 /// Streaming iterator yielding matching bugs from a Bugzilla search query.
 ///

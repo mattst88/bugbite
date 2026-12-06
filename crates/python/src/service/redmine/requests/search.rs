@@ -1,7 +1,7 @@
 use std::pin::Pin;
 use std::sync::Arc;
 
-use bugbite::service::redmine::search;
+use bugbite::service::redmine::{self, search};
 use bugbite::traits::{Merge, RequestTemplate};
 use bugbite_python_macros::sync_methods;
 use futures_util::{Stream, StreamExt};
@@ -61,8 +61,7 @@ impl Merge<Params> for search::Parameters {
     }
 }
 
-type ItemStream =
-    Pin<Box<dyn Stream<Item = bugbite::Result<bugbite::service::redmine::Issue>> + Send>>;
+type ItemStream = Pin<Box<dyn Stream<Item = bugbite::Result<redmine::Issue>> + Send>>;
 
 /// Streaming iterator yielding matching issue from a Redmine search query.
 ///

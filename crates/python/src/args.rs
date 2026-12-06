@@ -1,5 +1,6 @@
 use std::num::ParseIntError;
 
+use bugbite::args;
 use pyo3::exceptions::PyTypeError;
 use pyo3::prelude::*;
 use pyo3::types::PyBool;
@@ -136,7 +137,7 @@ impl TryFrom<Variadic<ItemId>> for Vec<u64> {
 
 /// Wrapper for `search::ExistsOrValues` that maps Python `None` to unset field matching
 /// and extracts single values or sequences into `Values`.
-pub(crate) struct ExistsOrValues<T>(bugbite::args::ExistsOrValues<T>);
+pub(crate) struct ExistsOrValues<T>(args::ExistsOrValues<T>);
 
 impl<'a, 'py, T> FromPyObject<'a, 'py> for ExistsOrValues<T>
 where
@@ -146,20 +147,20 @@ where
 
     fn extract(ob: Borrowed<'a, 'py, PyAny>) -> Result<Self, Self::Error> {
         if ob.is_none() {
-            Ok(Self(bugbite::args::ExistsOrValues::Exists(false)))
+            Ok(Self(args::ExistsOrValues::Exists(false)))
         } else {
             let values: OneOrMany<T> = ob.extract()?;
-            Ok(Self(bugbite::args::ExistsOrValues::Values(values.into())))
+            Ok(Self(args::ExistsOrValues::Values(values.into())))
         }
     }
 }
 
-impl<T, U> From<ExistsOrValues<T>> for bugbite::args::ExistsOrValues<U>
+impl<T, U> From<ExistsOrValues<T>> for args::ExistsOrValues<U>
 where
     U: From<T>,
 {
     fn from(val: ExistsOrValues<T>) -> Self {
-        use bugbite::args::ExistsOrValues::*;
+        use args::ExistsOrValues::*;
         match val.0 {
             Exists(exists) => Exists(exists),
             Values(values) => Values(values.into_iter().map(Into::into).collect()),

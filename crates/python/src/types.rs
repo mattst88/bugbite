@@ -1,5 +1,6 @@
 use std::str::FromStr;
 
+use bugbite::objects;
 use pyo3::exceptions::{PyTypeError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::{PyDateTime, PyFrozenSet, PyTzInfo};
@@ -38,20 +39,20 @@ where
 }
 
 /// Wrapper for `bugbite::objects::RangeOrValue` that extracts single values or ranges.
-pub(crate) struct RangeOrValue<T: Eq>(bugbite::objects::RangeOrValue<T>);
+pub(crate) struct RangeOrValue<T: Eq>(objects::RangeOrValue<T>);
 
 impl<'a, 'py, T> FromPyObject<'a, 'py> for RangeOrValue<T>
 where
     T: Eq,
     for<'b> T: FromPyObject<'b, 'py>,
-    bugbite::objects::RangeOrValue<T>: FromStr,
-    <bugbite::objects::RangeOrValue<T> as FromStr>::Err: std::fmt::Display,
+    objects::RangeOrValue<T>: FromStr,
+    <objects::RangeOrValue<T> as FromStr>::Err: std::fmt::Display,
 {
     type Error = PyErr;
 
     fn extract(ob: Borrowed<'a, 'py, PyAny>) -> Result<Self, Self::Error> {
         if let Ok(val) = ob.extract::<T>() {
-            Ok(Self(bugbite::objects::RangeOrValue::Value(val)))
+            Ok(Self(objects::RangeOrValue::Value(val)))
         } else if let Ok(s) = ob.extract::<String>() {
             let parsed = s
                 .parse()
@@ -63,7 +64,7 @@ where
     }
 }
 
-impl<T: Eq> From<RangeOrValue<T>> for bugbite::objects::RangeOrValue<T> {
+impl<T: Eq> From<RangeOrValue<T>> for objects::RangeOrValue<T> {
     fn from(val: RangeOrValue<T>) -> Self {
         val.0
     }
