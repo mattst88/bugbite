@@ -127,7 +127,7 @@ jobs:
       uses: actions/upload-artifact@v7.0.2
       with:
         name: source
-        path: ${PKG}.tar.xz
+        path: ${{ env.PKG }}.tar.xz
         if-no-files-found: error
         retention-days: 1
 
@@ -170,8 +170,8 @@ jobs:
     - name: Upload artifact
       uses: actions/upload-artifact@v7.0.2
       with:
-        name: release-${PKG}-${{ matrix.target }}
-        path: ${PKG}-${{ matrix.target }}.tar.xz
+        name: release-${{ env.PKG }}-${{ matrix.target }}
+        path: ${{ env.PKG }}-${{ matrix.target }}.tar.xz
         if-no-files-found: error
         retention-days: 1
 
@@ -200,8 +200,8 @@ jobs:
     - name: Upload artifact
       uses: actions/upload-artifact@v7.0.2
       with:
-        name: release-${PKG}-macos
-        path: ${PKG}-macos.zip
+        name: release-${{ env.PKG }}-macos
+        path: ${{ env.PKG }}-macos.zip
         if-no-files-found: error
         retention-days: 1
 
