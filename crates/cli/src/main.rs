@@ -76,6 +76,7 @@ async fn main() -> anyhow::Result<ExitCode> {
     // see https://github.com/rust-lang/rust/issues/97889.
     //
     // Reset SIGPIPE to the default behavior since rust ignores it by default.
+    #[cfg(unix)]
     unsafe {
         libc::signal(libc::SIGPIPE, libc::SIG_DFL);
     }
