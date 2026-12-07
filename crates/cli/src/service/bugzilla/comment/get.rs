@@ -4,7 +4,7 @@ use std::process::ExitCode;
 use bugbite::args::MaybeStdinVec;
 use bugbite::output::{COLUMNS, Render};
 use bugbite::service::bugzilla::Bugzilla;
-use bugbite::service::bugzilla::comment::get::*;
+use bugbite::service::bugzilla::comment::get_item;
 use bugbite::time::TimeSpanOrPoint;
 use bugbite::traits::RequestSend;
 use clap::Args;
@@ -32,7 +32,7 @@ struct Params {
     creator: Option<String>,
 }
 
-impl From<Params> for Parameters {
+impl From<Params> for get_item::Parameters {
     fn from(value: Params) -> Self {
         Self {
             attachment: value.attachment,
@@ -60,7 +60,7 @@ impl Command {
         W: IsTerminal + Write,
     {
         let ids = self.ids.iter().flatten().collect::<Vec<_>>();
-        let mut request = service.comment_get(&ids);
+        let mut request = service.comment_get_item(&ids);
         request.params = self.params.into();
         let comments = request.send().await?;
         let mut data = ids.iter().zip(comments).peekable();

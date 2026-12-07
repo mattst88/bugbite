@@ -11,7 +11,11 @@ use crate::traits::{InjectAuth, ParseResponse, RequestSend};
 #[derive(Debug)]
 pub struct Request {
     service: Bugzilla,
+
+    /// Bug IDs or aliases to fetch comments from.
     pub ids: Vec<String>,
+
+    /// Request parameters.
     pub params: Parameters,
 }
 
@@ -155,7 +159,7 @@ mod tests {
 
         // no IDs
         let ids = Vec::<u32>::new();
-        let err = service.comment_get(ids).send().await.unwrap_err();
+        let err = service.comment_get_item(ids).send().await.unwrap_err();
         assert_matches!(err, Error::InvalidRequest(_));
         assert_err_re!(err, "no IDs specified");
 
@@ -164,7 +168,7 @@ mod tests {
             .respond(200, path.join("comment/get/multiple-bugs.json"))
             .await;
 
-        let comments = service.comment_get([1, 2]).send().await.unwrap();
+        let comments = service.comment_get_item([1, 2]).send().await.unwrap();
         assert_eq!(comments.len(), 2);
         assert_eq!(comments[0].len(), 2);
         assert_eq!(comments[1].len(), 1);
@@ -175,12 +179,12 @@ mod tests {
             .await;
 
         // all comments
-        let comments = service.comment_get([1]).send().await.unwrap();
+        let comments = service.comment_get_item([1]).send().await.unwrap();
         assert_ordered_eq!(comments[0].iter().map(|x| x.id), [1, 2, 3, 4, 5, 6, 7]);
 
         // comments with attachments
         let comments = service
-            .comment_get([1])
+            .comment_get_item([1])
             .attachment(true)
             .send()
             .await
@@ -189,7 +193,7 @@ mod tests {
 
         // comments without attachments
         let comments = service
-            .comment_get([1])
+            .comment_get_item([1])
             .attachment(false)
             .send()
             .await
@@ -199,7 +203,7 @@ mod tests {
         // comments with time bounds
         let value = "2020".parse().unwrap();
         let comments = service
-            .comment_get([1])
+            .comment_get_item([1])
             .created_after(value)
             .send()
             .await
@@ -208,7 +212,7 @@ mod tests {
 
         // comments by a specific user
         let comments = service
-            .comment_get([1])
+            .comment_get_item([1])
             .creator("user1")
             .send()
             .await
@@ -217,7 +221,7 @@ mod tests {
 
         // comments with attachments by a specific user
         let comments = service
-            .comment_get([1])
+            .comment_get_item([1])
             .attachment(true)
             .creator("user2")
             .send()

@@ -50,13 +50,13 @@ impl super::Bugzilla {
         attachment::update::Request::new(self.clone(), ids)
     }
 
-    /// Create a request to get the comments from the specified bugs.
-    pub fn comment_get<I>(&self, ids: I) -> comment::get::Request
+    /// Create a request to get comments from the specified bugs.
+    pub fn comment_get_item<I>(&self, ids: I) -> comment::get_item::Request
     where
         I: IntoIterator,
         I::Item: std::fmt::Display,
     {
-        comment::get::Request::new(self.clone(), ids)
+        comment::get_item::Request::new(self.clone(), ids)
     }
 
     /// Create a request to tag the comments from the specified bugs.

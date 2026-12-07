@@ -262,7 +262,7 @@ async fn get_reply(
     comment_ids: &mut Vec<usize>,
 ) -> anyhow::Result<String> {
     let comments = service
-        .comment_get([id])
+        .comment_get_item([id])
         .send()
         .await?
         .into_iter()

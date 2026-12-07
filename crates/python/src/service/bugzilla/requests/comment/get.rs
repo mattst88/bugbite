@@ -23,7 +23,7 @@ impl Bugzilla {
         py: Python<'py>,
         ids: Variadic<ItemId>,
     ) -> PyResult<Bound<'py, PyAny>> {
-        let request = self.0.comment_get(ids);
+        let request = self.0.comment_get_item(ids);
 
         future_into_py(py, async move {
             let comments = request.send().await?;

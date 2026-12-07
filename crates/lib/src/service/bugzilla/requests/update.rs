@@ -291,7 +291,7 @@ impl Request {
             // pull comments for a given bug ID
             let comments = self
                 .service
-                .comment_get([&params.ids[0]])
+                .comment_get_item([&params.ids[0]])
                 .send()
                 .await?
                 .into_iter()

@@ -117,7 +117,7 @@ impl RequestSend for Request {
         }
 
         // get the matching comments
-        let comments = self.service.comment_get(&self.ids).send().await?;
+        let comments = self.service.comment_get_item(&self.ids).send().await?;
         let comments = comments.into_iter().flatten();
 
         // send comment tag update requests
