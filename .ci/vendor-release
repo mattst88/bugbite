@@ -7,6 +7,12 @@ set -euo pipefail
 REPO_DIR="${PWD}"
 PACKAGE="${1:?Usage: $0 <package-name>}"
 
+# Detect if HEAD is a tagged release (works both locally and in GitHub Actions)
+IS_TAG=false
+if [[ "${GITHUB_REF_TYPE:-}" == "tag" ]] || git describe --exact-match --tags HEAD >/dev/null 2>&1; then
+  IS_TAG=true
+fi
+
 # clean any previous packaged artifacts
 rm -rf target/package "${PACKAGE}"-[0-9]*
 
@@ -15,7 +21,7 @@ cargo package --no-verify -p "${PACKAGE}"
 
 pushd target/package >/dev/null
 
-# determine release directory name (e.g., bugbite-cli-0.4.2)
+# determine release directory name (e.g., bugbite-cli-0.0.17)
 CRATE_FILE=( "${PACKAGE}"-*.crate )
 RELEASE="${CRATE_FILE[0]%.crate}"
 
@@ -26,7 +32,7 @@ pushd "${RELEASE}" >/dev/null
 
 # on non-tag builds, temporarily point local workspace crates to the repo
 # so vendoring succeeds before they are published to crates.io
-if [[ "${GITHUB_REF_TYPE:-}" != "tag" ]]; then
+if [[ "$IS_TAG" == "false" ]]; then
   cp Cargo.toml Cargo.toml.bak
   cat >> Cargo.toml <<EOF
 
@@ -39,9 +45,15 @@ fi
 mkdir -p .cargo
 cargo vendor-filterer > .cargo/config.toml
 
-# restore original Cargo.toml if patched
+# restore original Cargo.toml and copy the local `bugbite` crate into vendor/
 if [[ -f Cargo.toml.bak ]]; then
   mv Cargo.toml.bak Cargo.toml
+
+  (cd "${REPO_DIR}" && cargo package --no-verify --allow-dirty -p bugbite)
+  LIB_CRATE=( "${REPO_DIR}/target/package/bugbite-"[0-9]*.crate )
+  tar -zxf "${LIB_CRATE[0]}" -C vendor/
+  mv vendor/bugbite-[0-9]* vendor/bugbite
+  echo '{"files":{}}' > vendor/bugbite/.cargo-checksum.json
 fi
 
 popd >/dev/null

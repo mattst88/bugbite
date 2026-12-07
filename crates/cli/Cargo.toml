@@ -80,3 +80,5 @@ disabled-strategies = ["quick-install", "compile"]
 
 [package.metadata.vendor-filter]
 platforms = ["*-unknown-linux-*"]
+all-features = true
+features = ["bugbite/python"]
