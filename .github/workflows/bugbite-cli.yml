@@ -9,7 +9,24 @@ on:
       - ".github/workflows/bugbite-cli.yml"
   workflow_dispatch:
 
+env:
+  PKG_NAME: bugbite-cli
+  BIN_NAME: bite
+
 jobs:
+  metadata:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      pkg: ${{ steps.meta.outputs.pkg }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - id: meta
+        run: |
+          VERSION=$(cargo pkgid -p "$PKG_NAME" | sed 's/.*[#@]//')
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "pkg=${PKG_NAME}-${VERSION}" >> "$GITHUB_OUTPUT"
+
   man:
     runs-on: ubuntu-latest
     container:
@@ -42,7 +59,7 @@ jobs:
         toolchain: stable
 
     - name: Generate files
-      run: cargo run --bin bite completion --dir shell
+      run: cargo run --bin ${BIN_NAME} completion --dir shell
 
     - name: Upload artifact
       uses: actions/upload-artifact@v7.0.2
@@ -54,7 +71,7 @@ jobs:
 
   source:
     if: startsWith(github.ref, 'refs/tags/')
-    needs: [man, shell]
+    needs: [metadata, man, shell]
     runs-on: ubuntu-latest
     steps:
     - name: Checkout code
@@ -66,7 +83,7 @@ jobs:
         toolchain: stable
 
     - name: Create vendored release
-      run: .ci/vendor-release bugbite-cli
+      run: .ci/vendor-release ${PKG_NAME}
 
     - name: Install cargo-nextest
       uses: taiki-e/install-action@v2.87.31
@@ -76,11 +93,11 @@ jobs:
     - name: Run tests for vendored release
       run: |
         # copy vendored release outside of the workspace to avoid cargo errors
-        cp -a ${{ github.ref_name }} ${HOME}
-        pushd ${HOME}/${{ github.ref_name }}
+        cp -a ${{ needs.metadata.outputs.pkg }} ${HOME}
+        pushd ${HOME}/${{ needs.metadata.outputs.pkg }}
         cargo nextest run --features test --tests
         popd
-        rm -rf ${HOME}/${{ github.ref_name }}
+        rm -rf ${HOME}/${{ needs.metadata.outputs.pkg }}
 
     - name: Download generated man pages
       uses: actions/download-artifact@v8.0.2
@@ -97,19 +114,20 @@ jobs:
     - name: Create archive
       run: |
         # move shell completion files into the release
-        mv man shell ${{ github.ref_name }}
+        mv man shell ${{ needs.metadata.outputs.pkg }}
         # create the release tarball
-        tar -cv -I "xz -9 -T0" -f ${{ github.ref_name }}.tar.xz ${{ github.ref_name }}
+        tar -cv -I "xz -9 -T0" -f ${{ needs.metadata.outputs.pkg }}.tar.xz ${{ needs.metadata.outputs.pkg }}
 
     - name: Upload artifact
       uses: actions/upload-artifact@v7.0.2
       with:
         name: source
-        path: ${{ github.ref_name }}.tar.xz
+        path: ${{ needs.metadata.outputs.pkg }}.tar.xz
         if-no-files-found: error
         retention-days: 1
 
   linux:
+    needs: metadata
     runs-on: ubuntu-22.04
     strategy:
       matrix:
@@ -134,23 +152,24 @@ jobs:
       run: cargo install cross --git https://github.com/cross-rs/cross
 
     - name: Build binary
-      run: cross build --target ${{ matrix.target }} --profile release-strip -p bugbite-cli
+      run: cross build --target ${{ matrix.target }} --profile release-strip -p ${PKG_NAME}
 
     - name: Create archive
       run: |
         tar -C target/${{ matrix.target }}/release-strip \
-          -cv -I "xz -9 -T0" -f ${{ github.ref_name }}-${{ matrix.target }}.tar.xz \
-          bite
+          -cv -I "xz -9 -T0" -f $${{ needs.metadata.outputs.pkg }}-${{ matrix.target }}.tar.xz \
+          ${BIN_NAME}
 
     - name: Upload artifact
       uses: actions/upload-artifact@v7.0.2
       with:
-        name: release-${{ github.ref_name }}-${{ matrix.target }}
-        path: ${{ github.ref_name }}-${{ matrix.target }}.tar.xz
+        name: release-${{ needs.metadata.outputs.pkg }}-${{ matrix.target }}
+        path: ${{ needs.metadata.outputs.pkg }}-${{ matrix.target }}.tar.xz
         if-no-files-found: error
         retention-days: 1
 
   macos:
+    needs: metadata
     runs-on: macos-latest
     steps:
     - name: Checkout code
@@ -162,18 +181,18 @@ jobs:
         toolchain: stable
 
     - name: Build binary
-      run: cargo build --profile release-strip -p bugbite-cli
+      run: cargo build --profile release-strip -p ${PKG_NAME}
 
     - name: Create archive
       run: |
         cd target/release-strip
-        zip $GITHUB_WORKSPACE/${{ github.ref_name }}-macos.zip bite
+        zip $GITHUB_WORKSPACE/${{ needs.metadata.outputs.pkg }}-macos.zip ${BIN_NAME}
 
     - name: Upload artifact
       uses: actions/upload-artifact@v7.0.2
       with:
-        name: release-${{ github.ref_name }}-macos
-        path: ${{ github.ref_name }}-macos.zip
+        name: release-${{ needs.metadata.outputs.pkg }}-macos
+        path: ${{ needs.metadata.outputs.pkg }}-macos.zip
         if-no-files-found: error
         retention-days: 1
 
