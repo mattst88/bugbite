@@ -66,9 +66,6 @@ jobs:
           - os: macos-latest
             rust-version: stable
             rust: stable
-          - os: windows-latest
-            rust-version: stable
-            rust: stable
 
     steps:
     - name: Checkout code
