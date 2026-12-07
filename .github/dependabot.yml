@@ -4,8 +4,19 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    groups:
+      all-actions:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
   - package-ecosystem: "cargo"
     directory: "/"
     schedule:
       interval: "monthly"
     versioning-strategy: "lockfile-only"
+    groups:
+      cargo-dependencies:
+        patterns:
+          - "*"
