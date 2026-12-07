@@ -5,7 +5,6 @@ use url::Url;
 use crate::Error;
 use crate::service::bugzilla::Bugzilla;
 use crate::service::bugzilla::objects::Comment;
-use crate::time::TimeSpanOrPoint;
 use crate::traits::{InjectAuth, ParseResponse, RequestSend};
 
 #[derive(Debug)]
@@ -14,9 +13,6 @@ pub struct Request {
 
     /// Bug IDs or aliases to fetch comments from.
     pub ids: Vec<String>,
-
-    /// Request parameters.
-    pub params: Parameters,
 }
 
 impl Request {
@@ -28,7 +24,6 @@ impl Request {
         Self {
             service,
             ids: ids.into_iter().map(|s| s.to_string()).collect(),
-            params: Default::default(),
         }
     }
 
@@ -50,30 +45,7 @@ impl Request {
             url.query_pairs_mut().append_pair("ids", id);
         }
 
-        if let Some(value) = self.params.created_after.as_ref() {
-            url.query_pairs_mut()
-                .append_pair("new_since", value.as_ref());
-        }
-
         Ok(url)
-    }
-
-    pub fn attachment(mut self, value: bool) -> Self {
-        self.params.attachment = Some(value);
-        self
-    }
-
-    pub fn created_after(mut self, interval: TimeSpanOrPoint) -> Self {
-        self.params.created_after = Some(interval);
-        self
-    }
-
-    pub fn creator<S>(mut self, value: S) -> Self
-    where
-        S: Into<String>,
-    {
-        self.params.creator = Some(value.into());
-        self
     }
 }
 
@@ -88,8 +60,6 @@ struct BugComments {
 #[derive(Deserialize, Debug)]
 struct Response {
     bugs: IndexMap<u64, BugComments>,
-    #[serde(rename = "comments")]
-    _comments: IndexMap<u64, Comment>,
 }
 
 impl RequestSend for Request {
@@ -104,42 +74,12 @@ impl RequestSend for Request {
         let response = request.send().await?;
         let data: Response = self.service.parse_response(response).await?;
 
-        // Bugzilla's response always uses bug IDs even if attachments were requested via
-        // alias so we assume the response is in the same order as the request.
         let mut comments = vec![];
-        for mut bug in data.bugs.into_values() {
-            // filter comments
-            bug.comments.retain(|x| self.params.filter(x));
+        for bug in data.bugs.into_values() {
             comments.push(bug.comments);
         }
 
         Ok(comments)
-    }
-}
-
-/// Construct bug comment parameters.
-#[derive(Debug, Default)]
-pub struct Parameters {
-    pub attachment: Option<bool>,
-    pub created_after: Option<TimeSpanOrPoint>,
-    pub creator: Option<String>,
-}
-
-impl Parameters {
-    fn filter(&self, comment: &Comment) -> bool {
-        if let Some(value) = self.attachment
-            && comment.attachment_id.is_some() != value
-        {
-            return false;
-        }
-
-        if let Some(value) = self.creator.as_ref()
-            && !comment.creator.contains(value)
-        {
-            return false;
-        }
-
-        true
     }
 }
 
@@ -178,55 +118,7 @@ mod tests {
             .respond(200, path.join("comment/get/single-bug.json"))
             .await;
 
-        // all comments
         let comments = service.comment_get_item([1]).send().await.unwrap();
         assert_ordered_eq!(comments[0].iter().map(|x| x.id), [1, 2, 3, 4, 5, 6, 7]);
-
-        // comments with attachments
-        let comments = service
-            .comment_get_item([1])
-            .attachment(true)
-            .send()
-            .await
-            .unwrap();
-        assert_ordered_eq!(comments[0].iter().map(|x| x.id), [2, 3, 4]);
-
-        // comments without attachments
-        let comments = service
-            .comment_get_item([1])
-            .attachment(false)
-            .send()
-            .await
-            .unwrap();
-        assert_ordered_eq!(comments[0].iter().map(|x| x.id), [1, 5, 6, 7]);
-
-        // comments with time bounds
-        let value = "2020".parse().unwrap();
-        let comments = service
-            .comment_get_item([1])
-            .created_after(value)
-            .send()
-            .await
-            .unwrap();
-        assert_ordered_eq!(comments[0].iter().map(|x| x.id), [1, 2, 3, 4, 5, 6, 7]);
-
-        // comments by a specific user
-        let comments = service
-            .comment_get_item([1])
-            .creator("user1")
-            .send()
-            .await
-            .unwrap();
-        assert_ordered_eq!(comments[0].iter().map(|x| x.id), [1, 2, 3, 7]);
-
-        // comments with attachments by a specific user
-        let comments = service
-            .comment_get_item([1])
-            .attachment(true)
-            .creator("user2")
-            .send()
-            .await
-            .unwrap();
-        assert_ordered_eq!(comments[0].iter().map(|x| x.id), [4]);
     }
 }

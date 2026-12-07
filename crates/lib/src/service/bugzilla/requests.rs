@@ -50,6 +50,14 @@ impl super::Bugzilla {
         attachment::update::Request::new(self.clone(), ids)
     }
 
+    /// Create a request to get the specified comments.
+    pub fn comment_get<I>(&self, ids: I) -> comment::get::Request
+    where
+        I: IntoIterator<Item = u64>,
+    {
+        comment::get::Request::new(self.clone(), ids)
+    }
+
     /// Create a request to get comments from the specified bugs.
     pub fn comment_get_item<I>(&self, ids: I) -> comment::get_item::Request
     where

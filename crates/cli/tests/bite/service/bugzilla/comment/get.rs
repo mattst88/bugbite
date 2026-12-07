@@ -23,11 +23,14 @@ async fn nonexistent_bug() {
         .respond(404, TEST_DATA.join("errors/nonexistent-bug.json"))
         .await;
 
-    cmd!("bite bugzilla comment get 1")
-        .assert()
-        .stdout("")
-        .stderr(predicate::str::diff("Error: bugzilla: Bug #1 does not exist.").trim())
-        .failure();
+    for opt in ["-i", "--item-ids"] {
+        cmd!("bite bugzilla comment get 1")
+            .arg(opt)
+            .assert()
+            .stdout("")
+            .stderr(predicate::str::diff("Error: bugzilla: Bug #1 does not exist.").trim())
+            .failure();
+    }
 }
 
 #[tokio::test]
@@ -38,11 +41,14 @@ async fn nonexistent() {
         .respond(200, TEST_DATA.join("comment/get/nonexistent.json"))
         .await;
 
-    cmd!("bite bugzilla comment get 1")
-        .assert()
-        .stdout("")
-        .stderr("")
-        .success();
+    for opt in ["-i", "--item-ids"] {
+        cmd!("bite bugzilla comment get 1")
+            .arg(opt)
+            .assert()
+            .stdout("")
+            .stderr("")
+            .success();
+    }
 }
 
 #[tokio::test]
@@ -54,11 +60,14 @@ async fn description() {
         .await;
     let expected = fs::read_to_string(TEST_OUTPUT.join("comment/get/description")).unwrap();
 
-    cmd!("bite bugzilla comment get 1")
-        .assert()
-        .stdout(predicate::str::diff(expected.clone()))
-        .stderr("")
-        .success();
+    for opt in ["-i", "--item-ids"] {
+        cmd!("bite bugzilla comment get 1")
+            .arg(opt)
+            .assert()
+            .stdout(predicate::str::diff(expected.clone()))
+            .stderr("")
+            .success();
+    }
 }
 
 #[tokio::test]
@@ -70,19 +79,23 @@ async fn single_bug() {
         .await;
     let expected = fs::read_to_string(TEST_OUTPUT.join("comment/get/single-bug")).unwrap();
 
-    cmd!("bite bugzilla comment get 1")
-        .assert()
-        .stdout(predicate::str::diff(expected.clone()))
-        .stderr("")
-        .success();
+    for opt in ["-i", "--item-ids"] {
+        cmd!("bite bugzilla comment get 1")
+            .arg(opt)
+            .assert()
+            .stdout(predicate::str::diff(expected.clone()))
+            .stderr("")
+            .success();
 
-    // pull id from stdin
-    cmd!("bite bugzilla comment get -")
-        .write_stdin("1\n")
-        .assert()
-        .stdout(predicate::str::diff(expected.clone()))
-        .stderr("")
-        .success();
+        // pull id from stdin
+        cmd!("bite bugzilla comment get -")
+            .arg(opt)
+            .write_stdin("1\n")
+            .assert()
+            .stdout(predicate::str::diff(expected.clone()))
+            .stderr("")
+            .success();
+    }
 }
 
 #[tokio::test]
@@ -94,125 +107,20 @@ async fn multiple_bugs() {
         .await;
     let expected = fs::read_to_string(TEST_OUTPUT.join("comment/get/multiple-bugs")).unwrap();
 
-    cmd!("bite bugzilla comment get 1 2")
-        .assert()
-        .stdout(predicate::str::diff(expected.clone()))
-        .stderr("")
-        .success();
-
-    // pull ids from stdin
-    cmd!("bite bugzilla comment get -")
-        .write_stdin("1\n2\n")
-        .assert()
-        .stdout(predicate::str::diff(expected.clone()))
-        .stderr("")
-        .success();
-}
-
-#[tokio::test]
-async fn creator() {
-    let server = start_server().await;
-
-    server
-        .respond(200, TEST_DATA.join("comment/get/single-bug.json"))
-        .await;
-
-    for opt in ["-R", "--creator"] {
-        cmd!("bite bugzilla comment get 1")
-            .args([opt, "user1"])
+    for opt in ["-i", "--item-ids"] {
+        cmd!("bite bugzilla comment get 1 2")
+            .arg(opt)
             .assert()
-            .stdout(predicate::str::diff(indoc::indoc! {"
-                Bug: 1 ===================================================================================
-                Description by user1@bugbite.test, 2024-03-13T14:02:53Z
-                ------------------------------------------------------------------------------------------
-                test
-
-                Comment #1 by user1@bugbite.test, 2024-03-13T14:04:31Z
-                ------------------------------------------------------------------------------------------
-                Created attachment 123
-                test.patch
-
-                Comment #2 (private) by user1@bugbite.test, 2024-03-13T14:05:02Z
-                ------------------------------------------------------------------------------------------
-                Created attachment 234
-                test data
-
-                Comment #6 (spam, test) by user1@bugbite.test, 2024-03-13T14:46:57Z
-                ------------------------------------------------------------------------------------------
-                tags
-            "}))
-            .stderr("")
-            .success();
-    }
-}
-
-#[tokio::test]
-async fn attachment() {
-    let server = start_server().await;
-
-    server
-        .respond(200, TEST_DATA.join("comment/get/single-bug.json"))
-        .await;
-
-    for opt in ["-a", "--attachment"] {
-        // comments with attachments
-        cmd!("bite bugzilla comment get 1 {opt}")
-            .assert()
-            .stdout(predicate::str::diff(indoc::indoc! {"
-                Bug: 1 ===================================================================================
-                Comment #1 by user1@bugbite.test, 2024-03-13T14:04:31Z
-                ------------------------------------------------------------------------------------------
-                Created attachment 123
-                test.patch
-
-                Comment #2 (private) by user1@bugbite.test, 2024-03-13T14:05:02Z
-                ------------------------------------------------------------------------------------------
-                Created attachment 234
-                test data
-
-                Comment #3 by user2@bugbite.test, 2024-03-13T14:11:47Z
-                ------------------------------------------------------------------------------------------
-                Created attachment 345
-                build log
-            "}))
+            .stdout(predicate::str::diff(expected.clone()))
             .stderr("")
             .success();
 
-        // comments without attachments
-        cmd!("bite bugzilla comment get 1")
-            .args([opt, "false"])
+        // pull ids from stdin
+        cmd!("bite bugzilla comment get -")
+            .arg(opt)
+            .write_stdin("1\n2\n")
             .assert()
-            .stdout(predicate::str::diff(indoc::indoc! {"
-                Bug: 1 ===================================================================================
-                Description by user1@bugbite.test, 2024-03-13T14:02:53Z
-                ------------------------------------------------------------------------------------------
-                test
-
-                Comment #4 by user2@bugbite.test, 2024-03-13T14:45:00Z
-                ------------------------------------------------------------------------------------------
-                comment
-
-                Comment #5 (private) by user2@bugbite.test, 2024-03-13T14:46:29Z
-                ------------------------------------------------------------------------------------------
-                private
-
-                Comment #6 (spam, test) by user1@bugbite.test, 2024-03-13T14:46:57Z
-                ------------------------------------------------------------------------------------------
-                tags
-            "}))
-            .stderr("")
-            .success();
-
-        // comments with attachments by a specific user
-        cmd!("bite bugzilla comment get 1 --creator user2 {opt}")
-            .assert()
-            .stdout(predicate::str::diff(indoc::indoc! {"
-                Bug: 1 ===================================================================================
-                Comment #3 by user2@bugbite.test, 2024-03-13T14:11:47Z
-                ------------------------------------------------------------------------------------------
-                Created attachment 345
-                build log
-            "}))
+            .stdout(predicate::str::diff(expected.clone()))
             .stderr("")
             .success();
     }
