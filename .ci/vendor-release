@@ -1,48 +1,52 @@
 #!/usr/bin/env bash
-# Create a vendored release.
-# Requires a single argument of the target package name.
+# Create a vendored release directory for a workspace crate.
+# Usage: .ci/vendor-release <package-name>
 
-set -e
+set -euo pipefail
 
-REPO_DIR=${PWD}
-PACKAGE=$1
+REPO_DIR="${PWD}"
+PACKAGE="${1:?Usage: $0 <package-name>}"
 
-# build crate
-cargo package --no-verify -p ${PACKAGE}
+# clean any previous packaged artifacts
+rm -rf target/package "${PACKAGE}"-[0-9]*
+
+# build standalone .crate archive
+cargo package --no-verify -p "${PACKAGE}"
 
 pushd target/package >/dev/null
 
-# determine release name
-RELEASE=$(echo ${PACKAGE}-*.crate)
-RELEASE=${RELEASE%.crate}
+# determine release directory name (e.g., bugbite-cli-0.4.2)
+CRATE_FILE=( "${PACKAGE}"-*.crate )
+RELEASE="${CRATE_FILE[0]%.crate}"
 
 # unpack crate
-tar -zvxf ${RELEASE}.crate
+tar -zxf "${RELEASE}.crate"
 
-pushd ${RELEASE} >/dev/null
+pushd "${RELEASE}" >/dev/null
 
-# vendor dependencies
-cargo vendor
+# on non-tag builds, temporarily point local workspace crates to the repo
+# so vendoring succeeds before they are published to crates.io
+if [[ "${GITHUB_REF_TYPE:-}" != "tag" ]]; then
+  cp Cargo.toml Cargo.toml.bak
+  cat >> Cargo.toml <<EOF
 
-# force cargo to use vendored packages
-mkdir .cargo
-cat > .cargo/config.toml <<-EOF
-[source.crates-io]
-replace-with = "vendored-sources"
-
-[source.vendored-sources]
-directory = "vendor"
+[patch.crates-io]
+bugbite = { path = "${REPO_DIR}/crates/lib" }
 EOF
+fi
 
-# remove unused, windows-only static libs to decrease archive size
-#
-# TODO: drop this once `cargo vendor` supports platform targeting:
-# https://github.com/rust-lang/cargo/issues/7058
-rm -rf vendor/winapi-*gnu*/lib/*.a
-rm -rf vendor/windows_*gnu*/lib/*.a
-rm -rf vendor/windows_*msvc*/lib/*.lib
+# vendor dependencies (reads [package.metadata.vendor-filter] from Cargo.toml)
+mkdir -p .cargo
+cargo vendor-filterer > .cargo/config.toml
+
+# restore original Cargo.toml if patched
+if [[ -f Cargo.toml.bak ]]; then
+  mv Cargo.toml.bak Cargo.toml
+fi
 
 popd >/dev/null
 
-# move release to repo dir
-mv ${RELEASE} ${REPO_DIR}
+# move vendored release directory to repo root
+mv "${RELEASE}" "${REPO_DIR}/"
+
+popd >/dev/null

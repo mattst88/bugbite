@@ -74,7 +74,6 @@ jobs:
         retention-days: 1
 
   source:
-    if: startsWith(github.ref, 'refs/tags/')
     needs: [metadata, man, shell]
     runs-on: ubuntu-latest
     steps:
@@ -86,13 +85,15 @@ jobs:
       with:
         toolchain: stable
 
-    - name: Create vendored release
-      run: .ci/vendor-release ${PKG_NAME}
-
-    - name: Install cargo-nextest
+    - name: Install cargo tools
       uses: taiki-e/install-action@v2.87.31
       with:
-        tool: nextest
+        tool: |
+          cargo-vendor-filterer
+          nextest
+
+    - name: Create vendored release
+      run: .ci/vendor-release ${PKG_NAME}
 
     - name: Run tests for vendored release
       run: |
@@ -161,7 +162,7 @@ jobs:
     - name: Create archive
       run: |
         tar -C target/${{ matrix.target }}/release-strip \
-          -cv -I "xz -9 -T0" -f $${{ needs.metadata.outputs.pkg }}-${{ matrix.target }}.tar.xz \
+          -cv -I "xz -9 -T0" -f ${{ needs.metadata.outputs.pkg }}-${{ matrix.target }}.tar.xz \
           ${BIN_NAME}
 
     - name: Upload artifact
