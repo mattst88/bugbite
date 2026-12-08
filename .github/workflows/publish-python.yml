@@ -1,0 +1,87 @@
+name: publish-python
+
+on:
+  push:
+    tags: [bugbite-python-*]
+    branches: ['**']
+    paths:
+      - ".github/workflows/publish-python.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+defaults:
+  run:
+    shell: bash
+    working-directory: crates/python
+
+env:
+  FORCE_COLOR: '1'
+  PYTHON_VERSION: '3.12'
+
+jobs:
+  build:
+    name: Build (${{ matrix.platform.runner }})
+    runs-on: ${{ matrix.platform.runner }}
+    strategy:
+      matrix:
+        platform:
+          - runner: ubuntu-24.04
+            args: --zig --compatibility manylinux_2_28
+          - runner: ubuntu-24.04-arm
+            args: --zig --compatibility manylinux_2_28
+          - runner: windows-latest
+            args: ""
+          - runner: macos-latest
+            args: ""
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Build abi3 wheel
+        run: >
+          uvx --with ziglang maturin build --release --out dist
+          ${{ matrix.platform.args }} -i python${{ env.PYTHON_VERSION }}
+      - name: Test built wheel
+        run: uvx --with tox-uv tox --installpkg dist/*.whl
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: wheels-${{ matrix.platform.runner }}
+          path: crates/python/dist/*.whl
+
+  sdist:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: Build sdist
+        run: uvx maturin sdist --out dist
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: sdist
+          path: crates/python/dist/*.tar.gz
+
+  publish:
+    name: Publish to PyPI
+    needs: [build, sdist]
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          pattern: '*'
+          path: dist
+          merge-multiple: true
+      - name: Publish to PyPI
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: pypa/gh-action-pypi-publish@v1.14.3
