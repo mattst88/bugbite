@@ -1,11 +1,11 @@
-name: cargo-publish
+name: publish-crate
 
 on:
   push:
     tags: ['**']
     branches: ['**']
     paths:
-      - ".github/workflows/cargo-publish.yml"
+      - ".github/workflows/publish-crate.yml"
   workflow_dispatch:
     inputs:
       tag:

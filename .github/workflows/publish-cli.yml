@@ -1,4 +1,4 @@
-name: bugbite-cli
+name: publish-cli
 
 on:
   push:
@@ -6,7 +6,7 @@ on:
     branches: ['**']
     paths:
       - "Cross.toml"
-      - ".github/workflows/bugbite-cli.yml"
+      - ".github/workflows/publish-cli.yml"
   workflow_dispatch:
 
 env:
