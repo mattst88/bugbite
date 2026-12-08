@@ -41,6 +41,10 @@ pub(crate) fn expand_client(
 
         #[::pyo3::pymethods]
         impl #async_ident {
+            /// Whether this client class executes requests asynchronously.
+            #[classattr]
+            const IS_ASYNC: bool = true;
+
             /// Whether this client executes requests asynchronously.
             #[getter]
             pub fn is_async(&self) -> bool {
@@ -73,6 +77,10 @@ pub(crate) fn expand_client(
 
         #[::pyo3::pymethods]
         impl #sync_ident {
+            /// Whether this client class executes requests asynchronously.
+            #[classattr]
+            const IS_ASYNC: bool = false;
+
             /// Whether this client executes requests asynchronously.
             #[getter]
             pub fn is_async(&self) -> bool {
