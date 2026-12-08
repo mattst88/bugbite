@@ -81,7 +81,7 @@ impl Command {
         W: IsTerminal + Write,
     {
         let ids = self.ids.iter().flatten().collect::<Vec<_>>();
-        let mut request = service.comment_tag(&ids);
+        let mut request = service.comment().tag(&ids);
         let untag = self.params.untag.unwrap_or_default();
 
         // read attributes from templates

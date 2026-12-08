@@ -4,8 +4,9 @@ use bugbite_python_macros::{sync_client, sync_methods};
 use pyo3::prelude::*;
 
 mod objects;
+mod request;
+
 pub(crate) use objects::*;
-pub(crate) mod requests;
 
 /// Asynchronous client for interacting with a Bugzilla instance.
 #[sync_client(BugzillaSync)]
@@ -96,7 +97,7 @@ pub(crate) mod ext {
     use self::{Bug, Bugzilla, BugzillaSync, Change, Comment, Event};
 
     #[pymodule_export]
-    use requests::update::{BugChange, FieldChange};
+    use request::update::{BugChange, FieldChange};
 
     #[pymodule_init]
     fn init(m: &Bound<'_, PyModule>) -> PyResult<()> {

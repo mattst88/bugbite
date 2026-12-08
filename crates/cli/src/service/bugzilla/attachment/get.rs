@@ -73,7 +73,8 @@ impl Command {
 
         let attachments = if self.options.item_ids {
             service
-                .attachment_get_item(ids)
+                .attachment()
+                .get_item(ids)
                 .data(!self.options.list)
                 .obsolete(self.options.obsolete)
                 .send()
@@ -88,7 +89,8 @@ impl Command {
                 .try_collect()?;
 
             service
-                .attachment_get(ids)
+                .attachment()
+                .get(ids)
                 .data(!self.options.list)
                 .send()
                 .await?

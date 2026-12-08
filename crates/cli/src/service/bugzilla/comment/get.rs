@@ -39,7 +39,7 @@ impl Command {
         let width = COLUMNS.min(90);
 
         if self.options.item_ids {
-            let comments = service.comment_get_item(&ids).send().await?;
+            let comments = service.comment().get_item(&ids).send().await?;
             let mut data = ids.iter().zip(comments).peekable();
 
             while let Some((id, comments)) = data.next() {
@@ -71,7 +71,7 @@ impl Command {
                 .map(|x| x.parse().map_err(|_| anyhow!("invalid ID: {x}")))
                 .try_collect()?;
 
-            let comments = service.comment_get(ids).send().await?;
+            let comments = service.comment().get(ids).send().await?;
 
             let mut comments_iter = comments.iter().peekable();
             while let Some(comment) = comments_iter.next() {

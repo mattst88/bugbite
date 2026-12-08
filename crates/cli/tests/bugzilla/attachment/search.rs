@@ -29,7 +29,8 @@ async fn filters() -> anyhow::Result<()> {
     let attachment2 = Attachment::new(path2).name(Some("test2"));
 
     let (id1, id2) = SERVICE
-        .attachment_create([bug_id])
+        .attachment()
+        .create([bug_id])
         .attachments([attachment1, attachment2])
         .send()
         .await?
@@ -64,7 +65,8 @@ async fn filters() -> anyhow::Result<()> {
     // update attachment
     let uuid = Uuid::new_v4();
     let (updated_id,) = SERVICE
-        .attachment_update([id1])
+        .attachment()
+        .update([id1])
         .comment(uuid)
         .description(uuid)
         .mime_type("text/plain")
@@ -110,7 +112,8 @@ async fn filters() -> anyhow::Result<()> {
 
     // mark attachment obsolete
     let (updated_id,) = SERVICE
-        .attachment_update([id1])
+        .attachment()
+        .update([id1])
         .obsolete(true)
         .send()
         .await?

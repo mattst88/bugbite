@@ -4,8 +4,9 @@ use bugbite_python_macros::{sync_client, sync_methods};
 use pyo3::prelude::*;
 
 mod objects;
+mod request;
+
 pub(crate) use objects::*;
-pub(crate) mod requests;
 
 /// Asynchronous client for interacting with a Redmine instance.
 #[sync_client(RedmineSync)]

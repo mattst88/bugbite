@@ -19,10 +19,12 @@ use super::{ClientParameters, ServiceKind};
 
 mod objects;
 mod output;
-mod requests;
+mod request;
 
 pub use objects::*;
-pub use requests::*;
+pub use request::{
+    attachment, comment, create, fields, get, history, search, update, user, version,
+};
 
 /// Common default values used for unset fields.
 pub(crate) static UNSET_VALUES: LazyLock<HashSet<&'static str>> = LazyLock::new(|| {

@@ -23,7 +23,7 @@ async fn single_bug() -> anyhow::Result<()> {
         .assert()
         .success();
 
-    let comments = SERVICE.comment_get_item([id]).send().await?;
+    let comments = SERVICE.comment().get_item([id]).send().await?;
     let tags: IndexSet<_> = comments.iter().flatten().flat_map(|x| &x.tags).collect();
     // bugzilla lexically orders tags
     assert_ordered_eq!(tags, ["bar", "foo"]);
@@ -33,7 +33,7 @@ async fn single_bug() -> anyhow::Result<()> {
         .assert()
         .success();
 
-    let comments = SERVICE.comment_get_item([id]).send().await?;
+    let comments = SERVICE.comment().get_item([id]).send().await?;
     let tags: IndexSet<_> = comments.iter().flatten().flat_map(|x| &x.tags).collect();
     assert_ordered_eq!(tags, ["bar", "blah"]);
 
@@ -42,14 +42,14 @@ async fn single_bug() -> anyhow::Result<()> {
         .assert()
         .success();
 
-    let comments = SERVICE.comment_get_item([id]).send().await?;
+    let comments = SERVICE.comment().get_item([id]).send().await?;
     let tags: IndexSet<_> = comments.iter().flatten().flat_map(|x| &x.tags).collect();
     assert_ordered_eq!(tags, ["spam"]);
 
     // untag all comments
     cmd!("bite bugzilla comment tag {id} -u").assert().success();
 
-    let comments = SERVICE.comment_get_item([id]).send().await?;
+    let comments = SERVICE.comment().get_item([id]).send().await?;
     assert!(comments.iter().flatten().all(|x| x.tags.is_empty()));
 
     Ok(())
@@ -66,7 +66,7 @@ async fn from_template() -> anyhow::Result<()> {
         .assert()
         .success();
 
-    let comments = SERVICE.comment_get_item([id]).send().await?;
+    let comments = SERVICE.comment().get_item([id]).send().await?;
     let tags: IndexSet<_> = comments.iter().flatten().flat_map(|x| &x.tags).collect();
     // bugzilla lexically orders tags
     assert_ordered_eq!(tags, ["bar", "foo"]);
@@ -83,7 +83,7 @@ async fn from_template() -> anyhow::Result<()> {
         .assert()
         .success();
 
-    let comments = SERVICE.comment_get_item([id]).send().await?;
+    let comments = SERVICE.comment().get_item([id]).send().await?;
     assert!(comments.iter().flatten().all(|x| x.tags.is_empty()));
 
     Ok(())

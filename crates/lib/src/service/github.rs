@@ -13,10 +13,10 @@ use super::{ClientParameters, ServiceKind};
 
 mod objects;
 mod output;
-mod requests;
+mod request;
 
 pub use objects::*;
-pub use requests::*;
+pub use request::{get, search};
 
 #[derive(Deserialize, Serialize, Debug, Default, Clone, PartialEq)]
 pub struct Authentication {

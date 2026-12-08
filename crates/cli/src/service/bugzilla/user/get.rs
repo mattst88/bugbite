@@ -42,7 +42,7 @@ impl Command {
         W: IsTerminal + Write,
     {
         let ids = self.ids.iter().flatten();
-        let mut request = service.user_get(ids).disabled(self.options.disabled);
+        let mut request = service.user().get(ids).disabled(self.options.disabled);
         if let Some(values) = &self.options.groups {
             request = request.groups(values);
         }

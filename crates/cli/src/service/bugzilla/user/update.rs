@@ -62,7 +62,7 @@ impl Command {
         W: IsTerminal + Write,
     {
         let ids = self.ids.iter().flatten();
-        let mut request = service.user_update(ids);
+        let mut request = service.user().update(ids);
         request.params = self.params.into();
 
         let users = request.send().await?;

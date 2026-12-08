@@ -105,7 +105,7 @@ impl Command {
         W: IsTerminal + Write,
     {
         let ids = self.args.ids.into_iter().flatten();
-        let mut request = service.attachment_update(ids);
+        let mut request = service.attachment().update(ids);
         request.params = self.params.into();
         request.send().await?;
         Ok(ExitCode::SUCCESS)

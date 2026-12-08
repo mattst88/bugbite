@@ -37,7 +37,8 @@ impl Command {
     {
         let emails = self.emails.iter().flatten();
         let request = service
-            .user_create(emails)
+            .user()
+            .create(emails)
             .name(self.options.name.as_deref())
             .password(self.options.password.as_deref());
 

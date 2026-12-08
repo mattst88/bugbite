@@ -136,7 +136,8 @@ impl Command {
         W: IsTerminal + Write,
     {
         let attachment_ids = service
-            .attachment_create(&self.args.ids)
+            .attachment()
+            .create(&self.args.ids)
             .attachments(self.args.files.iter().map(|file| {
                 Attachment::new(file)
                     .comment(self.options.comment.as_deref())

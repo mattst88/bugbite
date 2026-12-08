@@ -136,7 +136,7 @@ impl Command {
     where
         W: IsTerminal + Write,
     {
-        let mut request = service.attachment_search();
+        let mut request = service.attachment().search();
 
         // read attributes from templates
         if let Some(values) = &self.template.from {
