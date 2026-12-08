@@ -366,7 +366,7 @@ pub struct Bug {
     pub custom_fields: IndexMap<String, serde_json::Value>,
 }
 
-/// Deserialize flattened Bugzilla custom fields, retaining only keys prefixed with `cf_`.
+/// Deserialize flattened Bugzilla custom fields, retaining only non-empty keys prefixed with `cf_`.
 fn deserialize_custom_fields<'de, D>(
     deserializer: D,
 ) -> Result<IndexMap<String, serde_json::Value>, D::Error>
@@ -374,7 +374,15 @@ where
     D: Deserializer<'de>,
 {
     let mut map = IndexMap::<String, serde_json::Value>::deserialize(deserializer)?;
-    map.retain(|k, _| k.starts_with("cf_"));
+    map.retain(|k, v| {
+        k.starts_with("cf_")
+            && match v {
+                serde_json::Value::Null => false,
+                serde_json::Value::String(s) => !UNSET_VALUES.contains(s),
+                serde_json::Value::Array(a) => !a.is_empty(),
+                _ => true,
+            }
+    });
     Ok(map)
 }
 
