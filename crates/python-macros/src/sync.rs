@@ -73,6 +73,15 @@ pub(crate) fn expand_client(
             ) -> ::pyo3::PyResult<::pyo3::Bound<'py, ::pyo3::PyAny>> {
                 ::pyo3_async_runtimes::tokio::future_into_py(py, async move { Ok(false) })
             }
+
+            pub fn __repr__(&self) -> String {
+                use ::bugbite::traits::WebClient as _; // adjust path if needed
+                format!("<{}('{}')>", stringify!(#async_ident), self.0.base_url())
+            }
+
+            pub fn __str__(&self) -> String {
+                self.0.to_string()
+            }
         }
 
         #[::pyo3::pymethods]
@@ -103,6 +112,15 @@ pub(crate) fn expand_client(
                 _exc_tb: ::pyo3::Bound<'_, ::pyo3::PyAny>,
             ) -> bool {
                 false
+            }
+
+            pub fn __repr__(&self) -> String {
+                use ::bugbite::traits::WebClient as _; // adjust path if needed
+                format!("<{}('{}')>", stringify!(#sync_ident), self.0.base_url())
+            }
+
+            pub fn __str__(&self) -> String {
+                self.0.to_string()
             }
         }
     })

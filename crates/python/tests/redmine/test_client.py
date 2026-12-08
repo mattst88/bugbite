@@ -13,6 +13,13 @@ def test_invalid_url_raises(cls):
         cls("not-a-valid-url")
 
 
+@pytest.mark.parametrize("cls", CLIENTS, ids=lambda c: c.__name__)
+def test_client_repr(cls):
+    client = cls("https://foo.bar")
+    assert repr(client) == f"<{cls.__name__}('https://foo.bar/')>"
+    assert str(client) == "redmine -- https://foo.bar/"
+
+
 async def test_async_context_manager(server):
     server.respond_one(200, "redmine/get/single.json")
     async with Redmine(server.url) as client:

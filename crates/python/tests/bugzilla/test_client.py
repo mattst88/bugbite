@@ -32,6 +32,13 @@ def test_new(cls):
     cls("http://foo.bar", name="name", key="key")
 
 
+@pytest.mark.parametrize("cls", CLIENTS, ids=lambda c: c.__name__)
+def test_client_repr(cls):
+    client = cls("https://foo.bar")
+    assert repr(client) == f"<{cls.__name__}('https://foo.bar/')>"
+    assert str(client) == "bugzilla -- https://foo.bar/"
+
+
 async def test_async_context_manager(server):
     server.respond_one(200, "bugzilla/get/single-bug.json")
     async with Bugzilla(server.url) as client:
