@@ -9,7 +9,7 @@ on:
       - "**/*.rs"
       - "crates/*/doc/**"  # command examples from docs are tested
       - "crates/*/testdata/**"
-      - "!crates/python/**"  # ignore python bindings
+      - "!crates/python*/**"  # ignore python-related crates
       - "docker/*"
       - ".github/workflows/ci.yml"
   pull_request:
