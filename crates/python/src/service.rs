@@ -16,13 +16,13 @@ impl TryFrom<Config> for Service {
 
     fn try_from(config: Config) -> Result<Self, Self::Error> {
         use service::ServiceKind::*;
-        let base = config.base();
+        let url = config.base_url();
         let name = config.name();
 
         match config.kind() {
-            Bugzilla => bugzilla::Bugzilla::from_env(base, Some(name)).map(Self::Bugzilla),
+            Bugzilla => bugzilla::Bugzilla::from_env(url, Some(name)).map(Self::Bugzilla),
             Github => todo!(),
-            Redmine => redmine::Redmine::from_env(base, Some(name)).map(Self::Redmine),
+            Redmine => redmine::Redmine::from_env(url, Some(name)).map(Self::Redmine),
         }
     }
 }
@@ -39,8 +39,8 @@ impl From<service::Config> for Config {
 #[pymethods]
 impl Config {
     #[getter]
-    fn base(&self) -> &str {
-        self.0.base().as_str()
+    fn base_url(&self) -> &str {
+        self.0.base_url().as_str()
     }
 
     #[getter]

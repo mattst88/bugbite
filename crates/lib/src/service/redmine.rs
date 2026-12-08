@@ -26,7 +26,7 @@ pub struct Config {
     base: Url,
     pub name: String,
     #[serde(skip)]
-    web_base: OnceLock<Option<Url>>,
+    web_base_url: OnceLock<Option<Url>>,
     #[serde(flatten)]
     pub auth: Authentication,
     #[serde(flatten)]
@@ -52,7 +52,7 @@ impl Config {
 
         Ok(Self {
             base,
-            web_base: Default::default(),
+            web_base_url: Default::default(),
             name: Default::default(),
             auth: Default::default(),
             client: Default::default(),
@@ -61,8 +61,8 @@ impl Config {
     }
 
     /// Return the base URL for the service, removing any project subpath if it exists.
-    fn web_base(&self) -> &Url {
-        self.web_base
+    fn web_base_url(&self) -> &Url {
+        self.web_base_url
             .get_or_init(|| {
                 if let Some((base, _project)) = self.base.as_str().split_once("/projects/")
                     && let Ok(url) = Url::parse(base)
@@ -77,7 +77,7 @@ impl Config {
 }
 
 impl WebClient for Config {
-    fn base(&self) -> &Url {
+    fn base_url(&self) -> &Url {
         &self.base
     }
 
@@ -163,7 +163,7 @@ impl PartialEq for Redmine {
 
 impl fmt::Display for Redmine {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        write!(f, "{} -- {}", self.kind(), self.base())
+        write!(f, "{} -- {}", self.kind(), self.base_url())
     }
 }
 
@@ -202,7 +202,7 @@ impl Redmine {
 
     /// Return the website URL for an item ID.
     pub fn item_url<I: fmt::Display>(&self, id: I) -> String {
-        let base = self.config().web_base().as_str().trim_end_matches('/');
+        let base = self.config().web_base_url().as_str().trim_end_matches('/');
         format!("{base}/issues/{id}")
     }
 }
@@ -269,8 +269,8 @@ impl WebService for Redmine {
 }
 
 impl WebClient for Redmine {
-    fn base(&self) -> &Url {
-        self.config().base()
+    fn base_url(&self) -> &Url {
+        self.config().base_url()
     }
 
     fn kind(&self) -> ServiceKind {

@@ -105,11 +105,11 @@ impl Config {
 }
 
 impl WebClient for Config {
-    fn base(&self) -> &Url {
+    fn base_url(&self) -> &Url {
         match self {
-            Self::Bugzilla(config) => config.base(),
-            Self::Github(config) => config.base(),
-            Self::Redmine(config) => config.base(),
+            Self::Bugzilla(config) => config.base_url(),
+            Self::Github(config) => config.base_url(),
+            Self::Redmine(config) => config.base_url(),
         }
     }
 

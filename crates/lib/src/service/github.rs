@@ -50,7 +50,7 @@ impl Config {
 }
 
 impl WebClient for Config {
-    fn base(&self) -> &Url {
+    fn base_url(&self) -> &Url {
         &self.base
     }
 
@@ -103,7 +103,7 @@ impl PartialEq for Github {
 
 impl fmt::Display for Github {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        write!(f, "{} -- {}", self.kind(), self.base())
+        write!(f, "{} -- {}", self.kind(), self.base_url())
     }
 }
 
@@ -142,7 +142,7 @@ impl Github {
 
     /// Return the website URL for an item ID.
     pub fn item_url<I: std::fmt::Display>(&self, id: I) -> String {
-        let base = self.base().as_str().trim_end_matches('/');
+        let base = self.base_url().as_str().trim_end_matches('/');
         format!("{base}/issues/{id}")
     }
 }
@@ -192,8 +192,8 @@ impl WebService for Github {
 }
 
 impl WebClient for Github {
-    fn base(&self) -> &Url {
-        self.config().base()
+    fn base_url(&self) -> &Url {
+        self.config().base_url()
     }
 
     fn kind(&self) -> ServiceKind {

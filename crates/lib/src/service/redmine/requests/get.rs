@@ -38,7 +38,7 @@ impl Request {
             let mut url = self
                 .service
                 .config()
-                .web_base()
+                .web_base_url()
                 .join(&format!("issues/{id}.json"))?;
             if !self.fields.is_empty() {
                 url.query_pairs_mut()

@@ -18,7 +18,7 @@ impl Command {
             services
                 .entry(config.kind())
                 .or_default()
-                .push((name, config.base().as_str()));
+                .push((name, config.base_url().as_str()));
         }
 
         for (kind, entries) in services.iter().sorted() {

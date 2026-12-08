@@ -282,7 +282,7 @@ pub(crate) trait WebService: ParseResponse + fmt::Display {
 
 pub trait WebClient {
     /// Return the base URL for a service.
-    fn base(&self) -> &Url;
+    fn base_url(&self) -> &Url;
     /// Return the service variant.
     fn kind(&self) -> ServiceKind;
     /// Return the connection name.
