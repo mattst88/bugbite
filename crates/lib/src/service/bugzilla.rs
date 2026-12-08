@@ -25,10 +25,9 @@ pub use objects::*;
 pub use requests::*;
 
 /// Common default values used for unset fields.
-pub(crate) static UNSET_VALUES: LazyLock<HashSet<String>> = LazyLock::new(|| {
-    ["unspecified", "Unspecified", "---", "--", "-", ""]
-        .iter()
-        .map(|s| s.to_string())
+pub(crate) static UNSET_VALUES: LazyLock<HashSet<&'static str>> = LazyLock::new(|| {
+    ["", "-", "--", "---", "unspecified", "Unspecified"]
+        .into_iter()
         .collect()
 });
 

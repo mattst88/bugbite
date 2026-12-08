@@ -271,7 +271,7 @@ enum Alias {
 
 /// Deserialize a string field value setting common unset values to None.
 pub(crate) fn unset_value_str<'de, D: Deserializer<'de>>(d: D) -> Result<Option<String>, D::Error> {
-    non_empty_str(d).map(|o| o.filter(|s| !UNSET_VALUES.contains(s)))
+    non_empty_str(d).map(|o| o.filter(|s| !UNSET_VALUES.contains(s.as_str())))
 }
 
 /// Deserialize an alias as an ordered set of strings.
@@ -378,7 +378,7 @@ where
         k.starts_with("cf_")
             && match v {
                 serde_json::Value::Null => false,
-                serde_json::Value::String(s) => !UNSET_VALUES.contains(s),
+                serde_json::Value::String(s) => !UNSET_VALUES.contains(s.as_str()),
                 serde_json::Value::Array(a) => !a.is_empty(),
                 _ => true,
             }
