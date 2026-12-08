@@ -51,6 +51,24 @@ pub(crate) fn expand_client(
             pub fn to_sync(&self) -> #sync_ident {
                 #sync_ident(self.0.clone())
             }
+
+            pub fn __aenter__<'py>(
+                slf: ::pyo3::PyRef<'py, Self>,
+                py: ::pyo3::Python<'py>,
+            ) -> ::pyo3::PyResult<::pyo3::Bound<'py, ::pyo3::PyAny>> {
+                let slf = slf.into_pyobject(py)?.unbind();
+                ::pyo3_async_runtimes::tokio::future_into_py(py, async move { Ok(slf) })
+            }
+
+            pub fn __aexit__<'py>(
+                &self,
+                py: ::pyo3::Python<'py>,
+                _exc_type: ::pyo3::Bound<'py, ::pyo3::PyAny>,
+                _exc_val: ::pyo3::Bound<'py, ::pyo3::PyAny>,
+                _exc_tb: ::pyo3::Bound<'py, ::pyo3::PyAny>,
+            ) -> ::pyo3::PyResult<::pyo3::Bound<'py, ::pyo3::PyAny>> {
+                ::pyo3_async_runtimes::tokio::future_into_py(py, async move { Ok(false) })
+            }
         }
 
         #[::pyo3::pymethods]
@@ -64,6 +82,19 @@ pub(crate) fn expand_client(
             /// Return an asynchronous client backed by the same underlying connection.
             pub fn to_async(&self) -> #async_ident {
                 #async_ident(self.0.clone())
+            }
+
+            pub fn __enter__(slf: ::pyo3::PyRef<'_, Self>) -> ::pyo3::PyRef<'_, Self> {
+                slf
+            }
+
+            pub fn __exit__(
+                &self,
+                _exc_type: ::pyo3::Bound<'_, ::pyo3::PyAny>,
+                _exc_val: ::pyo3::Bound<'_, ::pyo3::PyAny>,
+                _exc_tb: ::pyo3::Bound<'_, ::pyo3::PyAny>,
+            ) -> bool {
+                false
             }
         }
     })

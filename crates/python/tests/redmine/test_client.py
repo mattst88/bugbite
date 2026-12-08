@@ -4,11 +4,27 @@ import pytest
 from bugbite import BugbiteError
 from bugbite.redmine import Redmine, RedmineSync
 
+CLIENTS = [Redmine, RedmineSync]
 
-def test_invalid_url_raises():
-    for cls in [Redmine, RedmineSync]:
-        with pytest.raises(BugbiteError):
-            cls("not-a-valid-url")
+
+@pytest.mark.parametrize("cls", CLIENTS)
+def test_invalid_url_raises(cls):
+    with pytest.raises(BugbiteError):
+        cls("not-a-valid-url")
+
+
+async def test_async_context_manager(server):
+    server.respond_one(200, "redmine/get/single.json")
+    async with Redmine(server.url) as client:
+        (bug,) = await client.get(1)
+        assert bug.id == 1
+
+
+def test_sync_context_manager(server):
+    server.respond_one(200, "redmine/get/single.json")
+    with RedmineSync(server.url) as client:
+        (bug,) = client.get(1)
+        assert bug.id == 1
 
 
 async def test_conversion(server):
