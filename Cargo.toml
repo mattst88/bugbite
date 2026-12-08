@@ -10,6 +10,43 @@ rust-version = "1.98"
 [workspace.lints.rust]
 unreachable_pub = "warn"
 
+[workspace.metadata.git-cliff.changelog]
+header = """
+# {{ package_name | default(value="Changelog") }}
+
+"""
+body = """
+{% if version -%}
+## {{ version | trim_start_matches(pat="bugbite-python-") | trim_start_matches(pat="bugbite-cli-") | trim_start_matches(pat="bugbite-") }} - {{ timestamp | date(format="%Y-%m-%d") }}
+{% else -%}
+## Unreleased
+{% endif -%}
+{% for group, commits in commits | group_by(attribute="group") %}
+### {{ group | striptags | trim | upper_first }}
+{% for commit in commits %}
+- {{ commit.message | upper_first }} ({{ commit.id | truncate(length=7, end="") }})
+{% endfor %}
+{% endfor %}
+"""
+trim = true
+
+[workspace.metadata.git-cliff.git]
+conventional_commits = true
+filter_unconventional = true
+filter_commits = true
+sort_commits = "oldest"
+commit_preprocessors = [
+  { pattern = '\((\w+\s)?#([0-9]+)\)', replace = "([#${2}](https://github.com{2}))" },
+]
+commit_parsers = [
+  { message = "^[a-z]+(\\(.*\\))?!:", group = "<!-- 0 -->Breaking Changes" },
+  { body = ".*BREAKING CHANGE.*", group = "<!-- 0 -->Breaking Changes" },
+  { message = "^feat", group = "<!-- 1 -->Features" },
+  { message = "^fix", group = "<!-- 2 -->Bug Fixes" },
+  { message = "^perf", group = "<!-- 3 -->Performance" },
+  { message = "^(build|chore|ci|doc|refactor|rework|style|test)", skip = true },
+]
+
 [profile.release-strip]
 inherits = "release"
 strip = "symbols"

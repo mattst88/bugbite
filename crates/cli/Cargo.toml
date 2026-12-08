@@ -82,3 +82,7 @@ disabled-strategies = ["quick-install", "compile"]
 platforms = ["*-unknown-linux-*"]
 all-features = true
 features = ["bugbite/python"]
+
+[package.metadata.git-cliff.git]
+include_paths = ["crates/bugbite-cli/**", "crates/bugbite/**"]
+tag_pattern = "bugbite-cli-[0-9].*"

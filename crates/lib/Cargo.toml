@@ -83,3 +83,6 @@ vergen-gitcl = { version = "10.1.0", features = ["build", "cargo", "rustc"] }
 [dev-dependencies]
 indoc = "2.0.8"
 serde_test = "1.0.177"
+
+[package.metadata.git-cliff.git]
+tag_pattern = "bugbite-[0-9].*"
