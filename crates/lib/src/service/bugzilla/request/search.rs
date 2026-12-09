@@ -1261,22 +1261,22 @@ impl Match {
         self.op.unwrap_or_default()
     }
 
-    pub fn matches<V>(&self, item: V) -> bool
+    pub fn matches<V>(&self, object: V) -> bool
     where
         V: AsRef<str>,
     {
         use MatchOp::*;
         let value = &self.value;
-        let item = item.as_ref();
+        let object = object.as_ref();
 
         match self.op {
-            None | Some(CaseSubstring) => value.contains(item),
-            Some(Substring) => value.to_lowercase().contains(&item.to_lowercase()),
-            Some(NotSubstring) => !value.to_lowercase().contains(&item.to_lowercase()),
-            Some(Equals) => value == item,
-            Some(NotEquals) => value != item,
+            None | Some(CaseSubstring) => object.contains(value),
+            Some(Substring) => object.to_lowercase().contains(&value.to_lowercase()),
+            Some(NotSubstring) => !object.to_lowercase().contains(&value.to_lowercase()),
+            Some(Equals) => object == value,
+            Some(NotEquals) => object != value,
             Some(val @ (Regexp | NotRegexp)) => match Regex::new(value) {
-                Ok(regex) => regex.is_match(item) || matches!(val, NotRegexp),
+                Ok(regex) => regex.is_match(object) || matches!(val, NotRegexp),
                 Err(e) => {
                     error!("invalid regex: {value}: {e}");
                     false
