@@ -51,8 +51,8 @@ indexmap = { version = "2.14.2", features = ["serde"] }
 indoc = "2.0.8"
 itertools = "0.15.0"
 libc = "0.2.191"
-serde = { version = "1.0.229", features = ["derive"] }
-serde_json = "1.0.156"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
 serde_with = { version = "3.25.0", default-features = false, features = ["macros"] }
 shlex = "2.0.1"
 strum = { version = "0.28.0", features = ["derive"] }
@@ -62,12 +62,12 @@ toml = "1.2.3"
 tracing = "0.1.44"
 tracing-log = "0.2.0"
 tracing-subscriber = "0.3.23"
-unicode-segmentation = "1.13.3"
+unicode-segmentation = "1.14.0"
 
 [dev-dependencies]
 assert_cmd = "2.2.2"
 ctor = "1.0.14"
-jiff = "1.1.0"
+jiff = "1.1.1"
 predicates = "3.1.4"
 uuid = { version = "1.29.3", features = ["v4", "fast-rng"] }
 wiremock = { version = "0.6.5" }
